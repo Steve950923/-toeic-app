@@ -2314,6 +2314,7 @@
     applyTheme();
     bindGlobalEvents();
     bindSwipeBack();
+    document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
     if (window.history && window.history.replaceState) {
       try { window.history.replaceState({ toeicView: ui.view }, ''); } catch (e) {}
     }

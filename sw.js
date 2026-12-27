@@ -1,9 +1,9 @@
-const CACHE_NAME = 'toeic-sprint-v13';
+const CACHE_NAME = 'toeic-sprint-v14';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=13',
+  './css/styles.css?v=14',
   './icons/icon-512.png',
   './icons/icon-512.png?v=8',
   './icons/icon-192.png',
@@ -21,7 +21,7 @@ const ASSETS = [
   './js/store.js?v=10',
   './js/cloud.js?v=10',
   './js/speech.js?v=10',
-  './js/app.js?v=13'
+  './js/app.js?v=14'
 ];
 
 self.addEventListener('install', (event) => {

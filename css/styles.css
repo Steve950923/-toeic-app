@@ -87,6 +87,7 @@
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 html, body {
@@ -98,6 +99,8 @@ html, body {
   line-height: 1.55;
   min-height: 100%;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
 }
 
 button, input, select, textarea {
@@ -620,7 +623,7 @@ button, input, select, textarea {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  font-size: 14px;
+  font-size: 16px;
   min-height: 42px;
 }
 
