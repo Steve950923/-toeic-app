@@ -117,15 +117,16 @@ button, input, select, textarea {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #0b1530;
-  color: #fff;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  color: #0f1d3a;
   font-weight: 900;
   font-size: 20px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32);
+  box-shadow: 0 2px 8px rgba(15, 29, 58, 0.08);
 }
 
 .brand-logo img, .topbar-logo img {
@@ -1217,7 +1218,7 @@ button, input, select, textarea {
   .kbd-hint { display: none; }
 }
 
-/* ---------- Minimalist Starry Husky Splash Screen ---------- */
+/* ---------- Minimalist White Husky Puck Splash Screen ---------- */
 .splash-screen {
   position: fixed;
   inset: 0;
@@ -1226,12 +1227,10 @@ button, input, select, textarea {
   align-items: center;
   justify-content: center;
   padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
-  background:
-    radial-gradient(circle at 50% 42%, rgba(56, 132, 224, 0.16) 0%, transparent 58%),
-    linear-gradient(165deg, #081020 0%, #0d1a33 55%, #122342 100%);
-  color: #f8fafc;
+  background: #ffffff;
+  color: #0f1d3a;
   overflow: hidden;
-  transition: opacity 0.34s ease, transform 0.34s ease, visibility 0.34s ease;
+  transition: opacity 0.32s ease, transform 0.32s ease, visibility 0.32s ease;
 }
 
 .splash-screen.splash-hide {
@@ -1252,57 +1251,44 @@ button, input, select, textarea {
 
 .splash-avatar-wrap {
   position: relative;
-  width: 148px;
-  height: 148px;
+  width: 156px;
+  height: 156px;
   display: grid;
   place-items: center;
-  margin-bottom: 18px;
-  animation: splashPop 0.68s cubic-bezier(0.22, 1.28, 0.36, 1) both;
-}
-
-.splash-aura {
-  position: absolute;
-  inset: -6px;
-  border-radius: 40px;
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.35) 0%, transparent 70%);
-  filter: blur(14px);
-  animation: splashAuraPulse 1.5s ease-in-out infinite alternate;
-  pointer-events: none;
+  margin-bottom: 14px;
+  animation: splashPop 0.65s cubic-bezier(0.22, 1.28, 0.36, 1) both;
 }
 
 .splash-avatar {
-  width: 136px;
-  height: 136px;
+  width: 152px;
+  height: 152px;
   border-radius: 34px;
   object-fit: cover;
-  position: relative;
-  z-index: 2;
-  border: 1.5px solid rgba(226, 232, 240, 0.22);
-  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65);
+  display: block;
 }
 
 .splash-title {
   font-size: 21px;
-  font-weight: 800;
+  font-weight: 900;
   letter-spacing: 0.04em;
-  color: #f8fafc;
-  animation: splashFadeUp 0.42s 0.14s ease both;
+  color: #0f1d3a;
+  animation: splashFadeUp 0.4s 0.14s ease both;
 }
 
 .splash-sub {
   margin-top: 6px;
   font-size: 13px;
-  font-weight: 500;
-  color: #94a3b8;
-  animation: splashFadeUp 0.42s 0.22s ease both;
+  font-weight: 600;
+  color: #64748b;
+  animation: splashFadeUp 0.4s 0.22s ease both;
 }
 
 .splash-progress-track {
   margin-top: 22px;
-  width: 196px;
+  width: 184px;
   height: 5px;
   border-radius: 999px;
-  background: rgba(148, 163, 184, 0.18);
+  background: #e2e8f0;
   overflow: hidden;
   animation: splashFadeUp 0.35s 0.24s ease both;
 }
@@ -1311,17 +1297,16 @@ button, input, select, textarea {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #3b82f6 0%, #93c5fd 52%, #f8fafc 78%, #60a5fa 100%);
+  background: linear-gradient(90deg, #0f1d3a 0%, #475569 48%, #94a3b8 72%, #0f1d3a 100%);
   background-size: 200% 100%;
-  box-shadow: 0 0 10px rgba(96, 165, 250, 0.65);
   animation:
     splashFill 1.02s 0.12s cubic-bezier(0.22, 0.8, 0.32, 1) forwards,
     splashShimmer 0.9s linear infinite;
 }
 
 @keyframes splashPop {
-  0% { opacity: 0; transform: scale(0.68) translateY(18px); }
-  62% { opacity: 1; transform: scale(1.04) translateY(-4px); }
+  0% { opacity: 0; transform: scale(0.7) translateY(16px); }
+  62% { opacity: 1; transform: scale(1.04) translateY(-3px); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
@@ -1331,7 +1316,7 @@ button, input, select, textarea {
 }
 
 @keyframes splashFill {
-  0% { width: 5%; }
+  0% { width: 6%; }
   65% { width: 82%; }
   100% { width: 100%; }
 }
@@ -1341,12 +1326,7 @@ button, input, select, textarea {
   100% { background-position: -200% 0; }
 }
 
-@keyframes splashAuraPulse {
-  from { opacity: 0.55; transform: scale(0.95); }
-  to { opacity: 0.95; transform: scale(1.05); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .splash-avatar-wrap, .splash-aura { animation: none; }
+  .splash-avatar-wrap { animation: none; }
   .splash-progress-bar { animation: none; width: 100%; }
 }
