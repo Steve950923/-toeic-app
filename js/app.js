@@ -400,11 +400,11 @@
           </div>
         </div>
         <div class="countdown-box">
-          <div class="cd-unit">
+          <div class="cd-unit cd-clickable" data-stat-action="goal" title="點擊調整考試日期">
             <div class="cd-num">${days}</div>
             <div class="cd-lbl">倒數天數</div>
           </div>
-          <div class="cd-unit">
+          <div class="cd-unit cd-clickable" data-stat-action="vocab" title="點擊繼續今日練習">
             <div class="cd-num">${s.streak}</div>
             <div class="cd-lbl">連續天數</div>
           </div>
@@ -412,23 +412,23 @@
       </section>
 
       <div class="grid-4" style="margin-bottom:18px">
-        <div class="card stat-card">
-          <div class="stat-label">今日目標</div>
+        <div class="card stat-card stat-clickable" data-stat-action="goal" role="button" tabindex="0">
+          <div class="stat-label"><span>今日目標</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${prog.actions} <span style="font-size:15px;color:var(--text-muted)">/ ${prog.goal}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${prog.pct}%"></div></div>
         </div>
-        <div class="card stat-card">
-          <div class="stat-label">單字精熟</div>
+        <div class="card stat-card stat-clickable" data-stat-action="vocab" role="button" tabindex="0">
+          <div class="stat-label"><span>單字精熟</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${masteredVocab} <span style="font-size:15px;color:var(--text-muted)">/ ${totalVocab}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${Math.round((masteredVocab / totalVocab) * 100)}%"></div></div>
         </div>
-        <div class="card stat-card">
-          <div class="stat-label">正確率</div>
+        <div class="card stat-card stat-clickable" data-stat-action="accuracy" role="button" tabindex="0">
+          <div class="stat-label"><span>正確率</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${totalDone ? accuracy + '%' : '--'}</div>
-          <div class="stat-sub">${totalDone} 題</div>
+          <div class="stat-sub">${totalDone} 題 · 模考測驗</div>
         </div>
-        <div class="card stat-card">
-          <div class="stat-label">錯題本</div>
+        <div class="card stat-card stat-clickable" data-stat-action="mistakes" role="button" tabindex="0">
+          <div class="stat-label"><span>錯題本</span><span class="stat-arrow">›</span></div>
           <div class="stat-value" style="color:${mistakeCount ? 'var(--danger)' : 'var(--success)'}">${mistakeCount}</div>
           <div class="stat-sub">${mistakeCount ? '待複習' : '已清空'}</div>
         </div>
@@ -1582,7 +1582,7 @@
         `}
       </div>
 
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" id="settings-card" style="margin-bottom:16px">
         <h2 style="margin:0 0 12px;font-size:16.5px">考試設定</h2>
         <div class="grid-2" style="gap:10px;margin-bottom:12px">
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
@@ -1607,7 +1607,7 @@
         <button class="btn-primary btn-sm" id="save-settings">儲存設定</button>
       </div>
 
-      <div class="card" style="margin-bottom:16px">
+      <div class="card" id="mistakes-card" style="margin-bottom:16px">
         <h2 style="margin:0 0 12px;font-size:16.5px">錯題本 (${mistakes.length})</h2>
         ${!mistakes.length
           ? '<div style="color:var(--text-muted);font-size:14px">目前無錯題</div>'
@@ -1765,6 +1765,34 @@
 
       const jumpBtn = t.closest('[data-jump]');
       if (jumpBtn) { navigate(jumpBtn.dataset.jump); return; }
+
+      const statAct = t.closest('[data-stat-action]');
+      if (statAct) {
+        const act = statAct.dataset.statAction;
+        if (act === 'goal') {
+          navigate('review');
+          requestAnimationFrame(() => {
+            const el = document.getElementById('settings-card');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        } else if (act === 'vocab') {
+          ui.vocabMode = 'flashcard';
+          ui.vocabFilter = 'unmastered';
+          ui.vocabCat = '全部';
+          ui.vocabIndex = 0;
+          ui.vocabFlipped = false;
+          navigate('vocab');
+        } else if (act === 'accuracy') {
+          navigate('mock');
+        } else if (act === 'mistakes') {
+          navigate('review');
+          requestAnimationFrame(() => {
+            const el = document.getElementById('mistakes-card');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+        return;
+      }
 
       // Theme toggle
       if (t.closest('#theme-toggle-desktop') || t.closest('#theme-toggle-mobile')) {
