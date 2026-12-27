@@ -18,6 +18,7 @@
   // UI Session State (ephemeral)
   const ui = {
     view: 'dashboard',
+    viewHistory: [],
     authMode: 'signin', // signin | signup
     authBusy: false,
     showCloudSetup: false,
@@ -157,9 +158,23 @@
     document.querySelectorAll('.nav-item, .bnav-item').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.view === ui.view);
     });
+
+    const backBtn = document.getElementById('topbar-back-btn');
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', ui.view === 'dashboard' && ui.viewHistory.length === 0);
+    }
   }
 
-  function navigate(view) {
+  function navigate(view, opts = {}) {
+    if (!view) return;
+    if (view === ui.view && !opts.force) return;
+    if (!opts.isBack && ui.view && ui.view !== view) {
+      ui.viewHistory.push(ui.view);
+      if (ui.viewHistory.length > 30) ui.viewHistory.shift();
+      if (!opts.skipPushState && window.history && window.history.pushState) {
+        try { window.history.pushState({ toeicView: view }, ''); } catch (e) {}
+      }
+    }
     speech.stop();
     ui.isPlayingAudio = false;
     ui.speakingLine = -1;
@@ -167,6 +182,127 @@
     updateChrome();
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function getBackTarget() {
+    if (ui.viewHistory.length > 0) return ui.viewHistory[ui.viewHistory.length - 1];
+    if (ui.view !== 'dashboard') return 'dashboard';
+    return null;
+  }
+
+  function goBack(fromPopState) {
+    const prev = ui.viewHistory.length > 0
+      ? ui.viewHistory.pop()
+      : (ui.view !== 'dashboard' ? 'dashboard' : null);
+    if (!prev) return false;
+    navigate(prev, { isBack: true, skipPushState: !!fromPopState });
+    return true;
+  }
+
+  function bindSwipeBack() {
+    const indicator = document.getElementById('swipe-back-indicator');
+    const labelEl = document.getElementById('swipe-back-label');
+    if (!indicator) return;
+
+    let active = false;
+    let locked = null; // 'h' | 'v'
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let lastDx = 0;
+    let targetView = null;
+
+    function isInsideScrollableOrInput(el) {
+      let node = el;
+      while (node && node !== document.body) {
+        const tag = node.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'OPTION') return true;
+        if (node.scrollWidth > node.clientWidth + 6) {
+          const style = window.getComputedStyle(node);
+          if (style.overflowX === 'auto' || style.overflowX === 'scroll') return true;
+        }
+        node = node.parentElement;
+      }
+      return false;
+    }
+
+    function resetIndicator() {
+      indicator.style.transition = 'transform 0.22s ease, opacity 0.22s ease, background 0.14s ease, color 0.14s ease';
+      indicator.style.opacity = '0';
+      indicator.style.transform = 'translate(-110%, -50%)';
+      indicator.classList.remove('ready');
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      targetView = getBackTarget();
+      if (!targetView) return;
+      if (isInsideScrollableOrInput(e.target)) return;
+      const touch = e.touches[0];
+      active = true;
+      locked = null;
+      startX = touch.clientX;
+      startY = touch.clientY;
+      startTime = Date.now();
+      lastDx = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!active || !e.touches || e.touches.length !== 1) return;
+      const touch = e.touches[0];
+      const dx = touch.clientX - startX;
+      const dy = touch.clientY - startY;
+
+      if (!locked) {
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        if (dx > 12 && dx > Math.abs(dy) * 1.65) {
+          locked = 'h';
+          if (labelEl) {
+            const shortNames = {
+              dashboard: '總覽', vocab: '單字', grammar: '文法',
+              listening: '聽力', reading: '閱讀', mock: '模考',
+              register: '報名', review: '帳號'
+            };
+            labelEl.textContent = `返回${shortNames[targetView] || '上頁'}`;
+          }
+        } else {
+          locked = 'v';
+          active = false;
+          return;
+        }
+      }
+
+      if (locked === 'h') {
+        lastDx = Math.max(0, dx);
+        const progress = Math.min(1, lastDx / 92);
+        const shiftPx = -100 + progress * 100;
+        indicator.style.transition = 'background 0.14s ease, color 0.14s ease';
+        indicator.style.opacity = String(Math.min(1, progress * 1.15));
+        indicator.style.transform = `translate(${shiftPx}%, -50%)`;
+        indicator.classList.toggle('ready', lastDx >= 78);
+      }
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      if (!active) return;
+      active = false;
+      const dt = Date.now() - startTime;
+      const shouldGoBack = locked === 'h' && (lastDx >= 78 || (lastDx >= 48 && dt < 260));
+      resetIndicator();
+      if (shouldGoBack) {
+        if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
+        goBack(false);
+      }
+      locked = null;
+      lastDx = 0;
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', () => {
+      if (active) resetIndicator();
+      active = false;
+      locked = null;
+      lastDx = 0;
+    }, { passive: true });
   }
 
   // ---------- 1. DASHBOARD VIEW ----------
@@ -1594,7 +1730,9 @@
     document.addEventListener('click', (e) => {
       const t = e.target;
 
-      // Navigation
+      // Navigation & Back button
+      if (t.closest('#topbar-back-btn')) { goBack(false); return; }
+
       const navBtn = t.closest('[data-view]');
       if (navBtn) { navigate(navBtn.dataset.view); return; }
 
@@ -2184,6 +2322,13 @@
 
     applyTheme();
     bindGlobalEvents();
+    bindSwipeBack();
+    if (window.history && window.history.replaceState) {
+      try { window.history.replaceState({ toeicView: ui.view }, ''); } catch (e) {}
+    }
+    window.addEventListener('popstate', () => {
+      goBack(true);
+    });
     render();
     runSplashScreen();
 
