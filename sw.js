@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toeic-sprint-v17';
+const CACHE_NAME = 'toeic-sprint-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -14,10 +14,14 @@ const ASSETS = [
   './icons/favicon-64.png',
   './icons/favicon-64.png?v=9',
   './js/data-vocab.js',
+  './js/data-vocab-extra.js?v=18',
   './js/data-grammar.js',
+  './js/data-grammar-extra.js?v=18',
   './js/scenes.js',
   './js/data-listening.js',
+  './js/data-listening-extra.js?v=18',
   './js/data-reading.js',
+  './js/data-reading-extra.js?v=18',
   './js/store.js?v=10',
   './js/cloud.js?v=10',
   './js/speech.js?v=10',
