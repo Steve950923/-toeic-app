@@ -1753,7 +1753,7 @@
         render();
         return;
       }
-      if (t.closest('[data-close-menu]') && (!t.closest('[data-stop-menu]') || t.tagName === 'BUTTON')) {
+      if (t.closest('button[data-close-menu]') || (t.closest('[data-close-menu]') && !t.closest('[data-stop-menu]'))) {
         ui.openMenu = null;
         render();
         return;
@@ -1807,13 +1807,14 @@
         ui.vocabQuiz = null;
         ui.dictationChecked = false;
         ui.dictationInput = '';
+        ui.openMenu = null;
         render();
         return;
       }
       const vcat = t.closest('[data-vcat]');
-      if (vcat) { ui.vocabCat = vcat.dataset.vcat; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; render(); return; }
+      if (vcat) { ui.vocabCat = vcat.dataset.vcat; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; ui.openMenu = null; render(); return; }
       const vfil = t.closest('[data-vfil]');
-      if (vfil) { ui.vocabFilter = vfil.dataset.vfil; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; render(); return; }
+      if (vfil) { ui.vocabFilter = vfil.dataset.vfil; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; ui.openMenu = null; render(); return; }
       if (t.closest('#vocab-reset-filter')) { ui.vocabCat = '全部'; ui.vocabFilter = 'all'; ui.vocabSearch = ''; render(); return; }
 
       if (t.closest('#fc-card') || t.closest('#fc-flip')) { ui.vocabFlipped = !ui.vocabFlipped; render(); return; }
@@ -1878,9 +1879,9 @@
 
       // Grammar controls
       const gpart = t.closest('[data-gpart]');
-      if (gpart) { ui.grammarPart = gpart.dataset.gpart; render(); return; }
+      if (gpart) { ui.grammarPart = gpart.dataset.gpart; ui.openMenu = null; render(); return; }
       const gtopic = t.closest('[data-gtopic]');
-      if (gtopic) { ui.grammarTopic = gtopic.dataset.gtopic; ui.p5Index = 0; ui.p5Selected = null; render(); return; }
+      if (gtopic) { ui.grammarTopic = gtopic.dataset.gtopic; ui.p5Index = 0; ui.p5Selected = null; ui.openMenu = null; render(); return; }
       const p5Opt = t.closest('[data-p5-opt]');
       if (p5Opt && ui.p5Selected === null) {
         const list = getFilteredP5();
@@ -1899,7 +1900,7 @@
       if (t.closest('#p5-next')) { const len = getFilteredP5().length; ui.p5Index = (ui.p5Index + 1) % len; ui.p5Selected = null; render(); return; }
 
       const p6Idx = t.closest('[data-p6-idx]');
-      if (p6Idx) { ui.p6Index = Number(p6Idx.dataset.p6Idx); ui.p6Answers = {}; ui.p6Submitted = false; render(); return; }
+      if (p6Idx) { ui.p6Index = Number(p6Idx.dataset.p6Idx); ui.p6Answers = {}; ui.p6Submitted = false; ui.openMenu = null; render(); return; }
       const p6Opt = t.closest('[data-p6-q]');
       if (p6Opt && !ui.p6Submitted) {
         ui.p6Answers[Number(p6Opt.dataset.p6Q)] = Number(p6Opt.dataset.p6O);
@@ -1927,6 +1928,7 @@
       if (lpart) {
         speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
         ui.listenPart = lpart.dataset.lpart;
+        ui.openMenu = null;
         render();
         return;
       }
@@ -1971,6 +1973,7 @@
         const n = Number(l34Idx.dataset.l34Idx);
         if (ui.listenPart === 'part3') { ui.l3Index = n; ui.l3Answers = {}; ui.l3Submitted = false; }
         else { ui.l4Index = n; ui.l4Answers = {}; ui.l4Submitted = false; }
+        ui.openMenu = null;
         render();
         return;
       }
@@ -2017,7 +2020,7 @@
 
       // Reading controls
       const rIdx = t.closest('[data-r-idx]');
-      if (rIdx) { ui.rIndex = Number(rIdx.dataset.rIdx); ui.rAnswers = {}; ui.rSubmitted = false; render(); return; }
+      if (rIdx) { ui.rIndex = Number(rIdx.dataset.rIdx); ui.rAnswers = {}; ui.rSubmitted = false; ui.openMenu = null; render(); return; }
       const rOpt = t.closest('[data-r-q]');
       if (rOpt && !ui.rSubmitted) { ui.rAnswers[Number(rOpt.dataset.rQ)] = Number(rOpt.dataset.rO); render(); return; }
       if (t.closest('#r-submit')) {
