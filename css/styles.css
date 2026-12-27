@@ -352,24 +352,63 @@ button, input, select, textarea {
 .page-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
 .page-title {
   margin: 0;
-  font-size: 24px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
 
 .page-desc {
-  margin: 4px 0 0;
+  margin: 3px 0 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: 13px;
 }
+
+@media (max-width: 900px) {
+  .page-head.compact-mobile .page-title,
+  .page-head.compact-mobile .page-desc {
+    display: none;
+  }
+  .page-head.compact-mobile:not(:has(input)) {
+    display: none;
+  }
+}
+
+.clean-details {
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 14px 18px;
+  box-shadow: var(--shadow-sm);
+}
+
+.clean-details > summary {
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 15px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.clean-details > summary::-webkit-details-marker { display: none; }
+.clean-details > summary::after {
+  content: "展開 ▾";
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.clean-details[open] > summary::after { content: "收合 ▴"; }
+.clean-details[open] > summary { margin-bottom: 12px; }
 
 .card {
   background: var(--surface);
@@ -853,17 +892,17 @@ button, input, select, textarea {
   height: 20px;
 }
 
-/* ---------- Flashcard 3D ---------- */
+/* ---------- Flashcard 3D (Large English Typography) ---------- */
 .flashcard-stage {
   perspective: 1200px;
-  max-width: 640px;
+  max-width: 680px;
   margin: 0 auto 18px;
 }
 
 .flashcard {
   position: relative;
   width: 100%;
-  min-height: 330px;
+  min-height: 370px;
   transform-style: preserve-3d;
   transition: transform 0.48s cubic-bezier(0.22, 0.8, 0.36, 1);
   cursor: pointer;
@@ -880,7 +919,7 @@ button, input, select, textarea {
   -webkit-backface-visibility: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 22px;
+  border-radius: 24px;
   padding: 26px 24px;
   box-shadow: var(--shadow);
   display: flex;
@@ -893,24 +932,26 @@ button, input, select, textarea {
 }
 
 .fc-word {
-  font-size: 36px;
+  font-size: clamp(40px, 10.5vw, 54px);
   font-weight: 900;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
   text-align: center;
-  margin: 10px 0 4px;
+  margin: 12px 0 8px;
   word-break: break-word;
 }
 
 .fc-phonetic {
   text-align: center;
   color: var(--text-muted);
-  font-size: 15px;
-  margin-bottom: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 16px;
 }
 
 .fc-meaning {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: clamp(24px, 6.5vw, 30px);
+  font-weight: 900;
   color: var(--primary);
   text-align: center;
   margin: 6px 0 10px;
@@ -919,15 +960,18 @@ button, input, select, textarea {
 .fc-example {
   background: var(--surface-2);
   border-left: 4px solid var(--primary);
-  padding: 12px 14px;
-  border-radius: 10px;
-  font-size: 14.5px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 600;
 }
 
 .fc-example-zh {
   color: var(--text-muted);
-  font-size: 13.5px;
-  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-top: 6px;
 }
 
 .fc-controls {
@@ -963,15 +1007,22 @@ button, input, select, textarea {
 }
 
 .q-stem {
-  font-size: 18px;
+  font-size: clamp(19px, 4.6vw, 22px);
   font-weight: 700;
   line-height: 1.65;
-  margin: 0 0 18px;
+  margin: 4px 0 20px;
+}
+
+.q-stem-sm {
+  font-size: clamp(17px, 4.2vw, 19px);
+  font-weight: 800;
+  line-height: 1.55;
+  margin-bottom: 12px;
 }
 
 .blank-slot {
   display: inline-block;
-  min-width: 90px;
+  min-width: 96px;
   border-bottom: 2.5px solid var(--primary);
   color: var(--primary);
   text-align: center;
@@ -982,21 +1033,22 @@ button, input, select, textarea {
 .options-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
 }
 
 .option-btn {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 13px;
   width: 100%;
   text-align: left;
-  padding: 13px 16px;
-  border-radius: 13px;
+  padding: 15px 16px;
+  border-radius: 14px;
   border: 1.5px solid var(--border);
   background: var(--surface);
   cursor: pointer;
-  font-size: 15px;
+  font-size: clamp(16px, 4vw, 17.5px);
+  line-height: 1.48;
   font-weight: 600;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -1142,9 +1194,11 @@ button, input, select, textarea {
 }
 
 .transcript-line {
-  padding: 8px 10px;
-  border-radius: 9px;
+  padding: 10px 12px;
+  border-radius: 10px;
   cursor: pointer;
+  font-size: 16.5px;
+  line-height: 1.6;
   transition: background 0.15s;
   margin-bottom: 4px;
 }
@@ -1216,9 +1270,9 @@ button, input, select, textarea {
 .doc-meta-key { color: var(--text-muted); font-weight: 700; }
 
 .doc-body {
-  padding: 18px;
-  font-size: 15px;
-  line-height: 1.75;
+  padding: 20px;
+  font-size: 17px;
+  line-height: 1.8;
 }
 
 .doc-body p { margin: 0 0 12px; }

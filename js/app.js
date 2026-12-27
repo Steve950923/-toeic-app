@@ -337,18 +337,17 @@
           <img class="hero-crest" src="icons/icon-192.png?v=8" alt="Husky Crest" />
           <div>
             <div class="hero-kicker">TARGET ${s.settings.targetScore}+ · ${esc(s.settings.examDate)}</div>
-            <h1 class="hero-title">1/31 多益衝刺特訓基地</h1>
-            <p class="hero-sub">每日目標 ${prog.goal} 題，維持專注節奏穩健邁向金色證書。</p>
+            <h1 class="hero-title">1/31 多益衝刺</h1>
             <div class="hero-actions">
-              <button class="hero-btn-light" data-jump="register">多益線上報名快捷 →</button>
-              <button class="hero-btn-ghost" data-jump="review">${c.user ? `已登入：${esc(s.settings.profileName || c.user.email)}` : '帳號登入 / 跨裝置同步'}</button>
+              <button class="hero-btn-light" data-jump="register">線上報名 ↗</button>
+              <button class="hero-btn-ghost" data-jump="review">${c.user ? esc(s.settings.profileName || c.user.email.split('@')[0]) : '帳號同步'}</button>
             </div>
           </div>
         </div>
         <div class="countdown-box">
           <div class="cd-unit">
             <div class="cd-num">${days}</div>
-            <div class="cd-lbl">剩餘天數</div>
+            <div class="cd-lbl">倒數天數</div>
           </div>
           <div class="cd-unit">
             <div class="cd-num">${s.streak}</div>
@@ -359,80 +358,77 @@
 
       <div class="grid-4" style="margin-bottom:18px">
         <div class="card stat-card">
-          <div class="stat-label">今日衝刺進度</div>
-          <div class="stat-value">${prog.actions} / ${prog.goal}</div>
+          <div class="stat-label">今日目標</div>
+          <div class="stat-value">${prog.actions} <span style="font-size:15px;color:var(--text-muted)">/ ${prog.goal}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${prog.pct}%"></div></div>
-          <div class="stat-sub">完成度 ${prog.pct}%</div>
         </div>
         <div class="card stat-card">
-          <div class="stat-label">核心單字精熟</div>
+          <div class="stat-label">單字精熟</div>
           <div class="stat-value">${masteredVocab} <span style="font-size:15px;color:var(--text-muted)">/ ${totalVocab}</span></div>
           <div class="progress-track"><div class="progress-fill" style="width:${Math.round((masteredVocab / totalVocab) * 100)}%"></div></div>
-          <div class="stat-sub">已收藏星號 ${starredVocab} 字</div>
         </div>
         <div class="card stat-card">
-          <div class="stat-label">題庫正確率</div>
+          <div class="stat-label">正確率</div>
           <div class="stat-value">${totalDone ? accuracy + '%' : '--'}</div>
-          <div class="stat-sub">累計作答 ${totalDone} 題</div>
+          <div class="stat-sub">${totalDone} 題</div>
         </div>
         <div class="card stat-card">
-          <div class="stat-label">待清錯題本</div>
+          <div class="stat-label">錯題本</div>
           <div class="stat-value" style="color:${mistakeCount ? 'var(--danger)' : 'var(--success)'}">${mistakeCount}</div>
-          <div class="stat-sub">${mistakeCount ? '點擊下方立即消滅弱點' : '目前零積壓，保持節奏'}</div>
+          <div class="stat-sub">${mistakeCount ? '待複習' : '已清空'}</div>
         </div>
       </div>
 
-      <h2 style="margin:6px 0 12px;font-size:17px;font-weight:800;letter-spacing:-0.01em">快速開始今日訓練</h2>
-      <div class="grid-3" style="margin-bottom:22px">
+      <div class="grid-3" style="margin-bottom:18px">
         <div class="card quick-action-card" data-jump="vocab">
-          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">120 核心詞</span></div>
-          <div style="font-weight:800;font-size:16px">單字閃卡 &amp; 聽辨測驗</div>
-          <div style="font-size:13px;color:var(--text-muted)">8 大商務情境、美英澳發音、間隔複習與聽音拼字模式。</div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">${totalVocab} 詞</span></div>
+          <div style="font-weight:800;font-size:16.5px">核心單字</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">閃卡 · 測驗 · 聽寫</div>
         </div>
         <div class="card quick-action-card" data-jump="grammar">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.pen}</div><span class="badge badge-accent">Part 5–6</span></div>
-          <div style="font-weight:800;font-size:16px">高頻文法填空衝刺</div>
-          <div style="font-size:13px;color:var(--text-muted)">詞性、時態、連接詞/介系詞、倒裝句與商業書信克漏字。</div>
+          <div style="font-weight:800;font-size:16.5px">文法填空</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">高頻考點 · 短文克漏字</div>
         </div>
         <div class="card quick-action-card" data-jump="listening">
-          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.headphones}</div><span class="badge badge-warning">多國口音</span></div>
-          <div style="font-weight:800;font-size:16px">聽力 Part 1–4 實戰</div>
-          <div style="font-size:13px;color:var(--text-muted)">圖片情境、Part 2 陷阱拆解、雙人對話與廣播獨白，支援調速與盲聽。</div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.headphones}</div><span class="badge badge-warning">Part 1–4</span></div>
+          <div style="font-weight:800;font-size:16.5px">多口音聽力</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">US · UK · AU · CA</div>
         </div>
         <div class="card quick-action-card" data-jump="reading">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.doc}</div><span class="badge badge-success">Part 7</span></div>
-          <div style="font-weight:800;font-size:16px">商務閱讀與雙篇比對</div>
-          <div style="font-size:13px;color:var(--text-muted)">擬真電郵、Slack 群組對話、政策公告與訂單跨篇對照題。</div>
+          <div style="font-weight:800;font-size:16.5px">商務閱讀</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">單篇 · 對話 · 雙篇比對</div>
         </div>
         <div class="card quick-action-card" data-jump="mock">
-          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.timer}</div><span class="badge badge-primary">15 分鐘</span></div>
-          <div style="font-weight:800;font-size:16px">計時模擬小測驗</div>
-          <div style="font-size:13px;color:var(--text-muted)">聽讀混合抽題、倒數計時施壓、即時換算多益 990 預估落點。</div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.timer}</div><span class="badge badge-primary">15 min</span></div>
+          <div style="font-weight:800;font-size:16.5px">計時模考</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">聽讀混合 · 990 落點</div>
         </div>
         <div class="card quick-action-card" data-jump="review">
-          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.bookmark}</div><span class="badge ${mistakeCount ? 'badge-danger' : 'badge-success'}">${mistakeCount} 錯題</span></div>
-          <div style="font-weight:800;font-size:16px">錯題本 &amp; 跨裝置備份</div>
-          <div style="font-size:13px;color:var(--text-muted)">複習所有答錯題目與星號單字，並支援進度匯出到手機/平板/電腦。</div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.bookmark}</div><span class="badge ${mistakeCount ? 'badge-danger' : 'badge-success'}">${mistakeCount} 題</span></div>
+          <div style="font-weight:800;font-size:16.5px">錯題 &amp; 帳號</div>
+          <div style="font-size:12.5px;color:var(--text-muted)">星號 ${starredVocab} 字 · 雲端同步</div>
         </div>
       </div>
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-          <h2 style="margin:0;font-size:17px;font-weight:800">1/31 考前 5 週衝刺藍圖</h2>
-          <span class="badge badge-primary">目前建議階段：倒數第 ${Math.min(5, weeksLeft)} 週</span>
-        </div>
+      <details class="clean-details">
+        <summary>
+          <span>1/31 考前 5 週藍圖</span>
+          <span class="badge badge-primary" style="margin-left:auto;margin-right:8px">倒數第 ${Math.min(5, weeksLeft)} 週</span>
+        </summary>
         <div class="plan-list">
           ${sprintPlan.map((p) => `
             <div class="plan-row ${Math.min(5, weeksLeft) === p.w ? 'current-week' : ''}">
-              <span class="badge ${Math.min(5, weeksLeft) === p.w ? 'badge-primary' : ''}">${Math.min(5, weeksLeft) === p.w ? '本週重點' : '規劃'}</span>
+              <span class="badge ${Math.min(5, weeksLeft) === p.w ? 'badge-primary' : ''}">${Math.min(5, weeksLeft) === p.w ? '本週' : '規劃'}</span>
               <div>
-                <div style="font-weight:800;font-size:14.5px">${p.title}</div>
-                <div style="font-size:13.5px;color:var(--text-muted)">${p.desc}</div>
+                <div style="font-weight:800;font-size:14px">${p.title}</div>
+                <div style="font-size:13px;color:var(--text-muted)">${p.desc}</div>
               </div>
             </div>
           `).join('')}
         </div>
-      </div>
+      </details>
     `;
   }
 
@@ -478,7 +474,7 @@
     } else if (ui.vocabMode === 'flashcard') {
       const item = list[ui.vocabIndex];
       const st = vs[item.id] || { level: 0, starred: false };
-      const lvlMap = ['尚未學習', '不熟（高頻出現）', '普通（加強複習）', '已精熟 ✅'];
+      const lvlMap = ['新詞', '不熟', '普通', '精熟'];
       const lvlBadge = ['badge', 'badge-danger', 'badge-warning', 'badge-success'][st.level];
 
       bodyHtml = `
@@ -488,58 +484,57 @@
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <div style="display:flex;gap:6px;flex-wrap:wrap">
                   <span class="badge badge-primary">${esc(item.category)}</span>
-                  <span class="badge">目標 ${item.level}+</span>
                   <span class="badge ${lvlBadge}">${lvlMap[st.level]}</span>
                 </div>
-                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏單字">${st.starred ? '⭐' : '☆'}</button>
+                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
               </div>
               <div>
                 <div class="fc-word">${esc(item.word)}</div>
                 <div class="fc-phonetic">${esc(item.pos)} &nbsp; ${esc(item.ipa)}</div>
                 <div style="text-align:center">
-                  <button class="btn-secondary btn-sm" data-speak="${esc(item.word)}">🔊 朗讀單字</button>
+                  <button class="btn-secondary btn-sm" data-speak="${esc(item.word)}">發音</button>
                 </div>
               </div>
-              <div style="text-align:center;font-size:13px;color:var(--text-muted)">
-                點擊卡片翻面看中文解釋與多益例句 (${ui.vocabIndex + 1} / ${list.length})
+              <div style="text-align:center;font-size:12.5px;color:var(--text-muted)">
+                點擊翻面 · ${ui.vocabIndex + 1} / ${list.length}
               </div>
             </div>
 
             <div class="fc-face fc-back">
               <div style="display:flex;justify-content:space-between;align-items:center">
                 <span class="badge badge-primary">${esc(item.word)} · ${esc(item.pos)}</span>
-                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏單字">${st.starred ? '⭐' : '☆'}</button>
+                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
               </div>
               <div>
                 <div class="fc-meaning">${esc(item.meaning)}</div>
-                <div style="text-align:center;font-size:13px;color:var(--text-muted);margin-bottom:12px">
-                  常見搭配：<strong>${esc(item.collocation)}</strong>
+                <div style="text-align:center;font-size:14px;color:var(--text-muted);margin-bottom:14px">
+                  <strong>${esc(item.collocation)}</strong>
                 </div>
                 <div class="fc-example">
                   <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">
                     <span>${esc(item.example)}</span>
-                    <button class="icon-btn" style="width:32px;height:32px;flex-shrink:0" data-speak="${esc(item.example)}" title="朗讀例句">🔊</button>
+                    <button class="btn-ghost btn-sm" style="flex-shrink:0" data-speak="${esc(item.example)}" title="朗讀例句">聽</button>
                   </div>
                   <div class="fc-example-zh">${esc(item.exampleZh)}</div>
                 </div>
               </div>
-              <div style="text-align:center;font-size:12.5px;color:var(--text-muted)">請在下方評定熟悉度以安排複習</div>
+              <div style="text-align:center;font-size:12px;color:var(--text-muted)">${ui.vocabIndex + 1} / ${list.length}</div>
             </div>
           </div>
         </div>
 
         <div class="fc-controls">
           <button class="btn-ghost" id="fc-prev">← 上一字</button>
-          <button class="btn-secondary" id="fc-flip">🔄 翻面</button>
+          <button class="btn-secondary" id="fc-flip">翻面</button>
           <button class="btn-ghost" id="fc-next">下一字 →</button>
         </div>
 
         <div class="srs-row">
-          <button class="btn-danger" data-srs="1">😵 不熟</button>
-          <button class="btn-warning" data-srs="2">🤔 普通</button>
-          <button class="btn-success" data-srs="3">😎 精熟</button>
+          <button class="btn-danger" data-srs="1">不熟</button>
+          <button class="btn-warning" data-srs="2">普通</button>
+          <button class="btn-success" data-srs="3">精熟</button>
         </div>
-        <div class="kbd-hint">電腦快捷鍵：空白鍵翻面 · ← / → 切換單字 · R 聽發音</div>
+        <div class="kbd-hint">Space 翻面 · ← / → 換字 · R 發音</div>
       `;
     } else if (ui.vocabMode === 'quiz') {
       if (!ui.vocabQuiz) ui.vocabQuiz = buildVocabQuiz(list);
@@ -549,11 +544,11 @@
         <div class="card question-card">
           <div class="q-meta">
             <span class="badge badge-primary">${esc(q.target.category)} · ${q.target.level}+</span>
-            <button class="btn-secondary btn-sm" data-speak="${esc(q.target.word)}">🔊 聽發音</button>
+            <button class="btn-secondary btn-sm" data-speak="${esc(q.target.word)}">聽發音</button>
           </div>
-          <div style="text-align:center;margin:10px 0 20px">
-            <div style="font-size:32px;font-weight:900">${esc(q.target.word)}</div>
-            <div style="color:var(--text-muted);font-size:14px">${esc(q.target.pos)} ${esc(q.target.ipa)}</div>
+          <div style="text-align:center;margin:12px 0 24px">
+            <div style="font-size:clamp(36px,9.5vw,48px);font-weight:900;line-height:1.12;letter-spacing:-0.02em">${esc(q.target.word)}</div>
+            <div style="color:var(--text-muted);font-size:16px;margin-top:6px">${esc(q.target.pos)} ${esc(q.target.ipa)}</div>
           </div>
           <div class="options-list">
             ${q.options.map((opt, idx) => {
@@ -570,12 +565,12 @@
           </div>
           ${done ? `
             <div class="explain-box">
-              <div class="explain-title">${q.selected === q.answerIdx ? '✅ 答對了！' : '❌ 正解是 ' + 'ABCD'[q.answerIdx]}</div>
-              <div><strong>例句：</strong>${esc(q.target.example)}</div>
-              <div style="color:var(--text-muted);font-size:13.5px;margin-top:2px">${esc(q.target.exampleZh)}</div>
+              <div class="explain-title">${q.selected === q.answerIdx ? '答對了' : '正解：' + 'ABCD'[q.answerIdx]}</div>
+              <div style="font-size:16px;font-weight:600">${esc(q.target.example)}</div>
+              <div style="color:var(--text-muted);font-size:13.5px;margin-top:3px">${esc(q.target.exampleZh)}</div>
               <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
                 <button class="btn-primary" id="vq-next">下一題 →</button>
-                <button class="btn-ghost btn-sm" data-speak="${esc(q.target.example)}">🔊 朗讀例句</button>
+                <button class="btn-ghost btn-sm" data-speak="${esc(q.target.example)}">聽例句</button>
               </div>
             </div>
           ` : ''}
@@ -587,24 +582,24 @@
       bodyHtml = `
         <div class="card question-card">
           <div class="q-meta">
-            <span class="badge badge-primary">聽音拼字特訓 (${ui.vocabIndex + 1}/${list.length})</span>
+            <span class="badge badge-primary">${ui.vocabIndex + 1} / ${list.length}</span>
             <span class="badge">${esc(item.category)}</span>
           </div>
-          <div style="text-align:center;padding:12px 0 18px">
-            <button class="btn-primary" data-speak="${esc(item.word)}" style="font-size:16px;padding:12px 24px">🔊 播放單字發音</button>
-            <div style="margin-top:12px;font-size:16px;font-weight:700">${esc(item.meaning)} <span style="color:var(--text-muted);font-weight:500">(${esc(item.pos)})</span></div>
-            <div style="font-size:13px;color:var(--text-muted);margin-top:4px">提示：首字母 <strong>${item.word[0].toUpperCase()}</strong>，共 ${item.word.length} 個字母</div>
+          <div style="text-align:center;padding:12px 0 20px">
+            <button class="btn-primary" data-speak="${esc(item.word)}" style="font-size:16px;padding:12px 26px">播放發音</button>
+            <div style="margin-top:14px;font-size:21px;font-weight:800">${esc(item.meaning)} <span style="color:var(--text-muted);font-size:15px;font-weight:600">(${esc(item.pos)})</span></div>
+            <div style="font-size:14px;color:var(--text-muted);margin-top:4px">${item.word[0].toUpperCase()} · ${item.word.length} 字母</div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <input class="input" id="dictation-input" style="flex:1;min-width:200px" placeholder="輸入聽到的英文單字..." value="${esc(ui.dictationInput)}" autocomplete="off" autocapitalize="none" spellcheck="false" />
-            <button class="btn-primary" id="dictation-check">檢查拼字</button>
+            <input class="input" id="dictation-input" style="flex:1;min-width:200px;font-size:18px;font-weight:700" placeholder="輸入單字..." value="${esc(ui.dictationInput)}" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <button class="btn-primary" id="dictation-check">檢查</button>
             <button class="btn-ghost" id="dictation-next">下一字 →</button>
           </div>
           ${ui.dictationChecked ? `
             <div class="explain-box" style="border-left-color:${isRight ? 'var(--success)' : 'var(--danger)'}">
-              <div class="explain-title">${isRight ? '✅ 拼字完全正確！' : '❌ 正確拼法：' + esc(item.word)}</div>
-              <div>${esc(item.example)}</div>
-              <div style="color:var(--text-muted);font-size:13.5px">${esc(item.exampleZh)}</div>
+              <div class="explain-title">${isRight ? '拼字正確' : '正確：' + esc(item.word)}</div>
+              <div style="font-size:16px;font-weight:600">${esc(item.example)}</div>
+              <div style="color:var(--text-muted);font-size:13.5px;margin-top:2px">${esc(item.exampleZh)}</div>
             </div>
           ` : ''}
         </div>
@@ -618,19 +613,19 @@
               <div class="vocab-mini">
                 <div style="display:flex;justify-content:space-between;align-items:center">
                   <div>
-                    <strong style="font-size:17px">${esc(item.word)}</strong>
-                    <span style="font-size:12px;color:var(--text-muted);margin-left:4px">${esc(item.pos)}</span>
+                    <strong style="font-size:20px">${esc(item.word)}</strong>
+                    <span style="font-size:13px;color:var(--text-muted);margin-left:4px">${esc(item.pos)}</span>
                   </div>
                   <div style="display:flex;gap:4px">
-                    <button class="icon-btn" style="width:32px;height:32px" data-speak="${esc(item.word)}">🔊</button>
-                    <button class="icon-btn" style="width:32px;height:32px" data-star-vocab="${item.id}">${st.starred ? '⭐' : '☆'}</button>
+                    <button class="btn-ghost btn-sm" style="padding:4px 9px;min-height:30px" data-speak="${esc(item.word)}">聽</button>
+                    <button class="icon-btn" style="width:30px;height:30px" data-star-vocab="${item.id}">${st.starred ? '★' : '☆'}</button>
                   </div>
                 </div>
-                <div style="color:var(--primary);font-weight:700;font-size:14.5px">${esc(item.meaning)}</div>
-                <div style="font-size:12.5px;color:var(--text-muted)">${esc(item.example)}</div>
+                <div style="color:var(--primary);font-weight:700;font-size:15.5px">${esc(item.meaning)}</div>
+                <div style="font-size:13.5px;color:var(--text-muted)">${esc(item.example)}</div>
                 <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px">
                   <span class="badge">${esc(item.category)}</span>
-                  ${st.level === 3 ? '<span class="badge badge-success">已精熟</span>' : ''}
+                  ${st.level === 3 ? '<span class="badge badge-success">精熟</span>' : ''}
                 </div>
               </div>
             `;
@@ -640,19 +635,16 @@
     }
 
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">📚 核心單字特訓</h1>
-          <p class="page-desc">精選 120 個多益必考高頻商業詞彙，支援美/英/澳發音與間隔複習</p>
-        </div>
-        <input class="input" id="vocab-search" placeholder="🔎 搜尋單字或中文..." value="${esc(ui.vocabSearch)}" style="width:210px" />
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">核心單字</h1>
+        <input class="input" id="vocab-search" placeholder="搜尋單字或中文..." value="${esc(ui.vocabSearch)}" style="width:200px" />
       </div>
 
       <div class="tabs">
-        <button class="tab-btn ${ui.vocabMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">🃏 閃卡記憶</button>
-        <button class="tab-btn ${ui.vocabMode === 'quiz' ? 'active' : ''}" data-vmode="quiz">⚡ 四選一測驗</button>
-        <button class="tab-btn ${ui.vocabMode === 'dictation' ? 'active' : ''}" data-vmode="dictation">🎧 聽音拼字</button>
-        <button class="tab-btn ${ui.vocabMode === 'list' ? 'active' : ''}" data-vmode="list">📋 單字總表 (${list.length})</button>
+        <button class="tab-btn ${ui.vocabMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">閃卡</button>
+        <button class="tab-btn ${ui.vocabMode === 'quiz' ? 'active' : ''}" data-vmode="quiz">測驗</button>
+        <button class="tab-btn ${ui.vocabMode === 'dictation' ? 'active' : ''}" data-vmode="dictation">聽寫</button>
+        <button class="tab-btn ${ui.vocabMode === 'list' ? 'active' : ''}" data-vmode="list">總表 (${list.length})</button>
       </div>
 
       <div class="filter-bar">
@@ -660,7 +652,7 @@
         <span style="margin-left:auto;display:flex;gap:6px">
           <button class="chip ${ui.vocabFilter === 'all' ? 'active' : ''}" data-vfil="all">全部</button>
           <button class="chip ${ui.vocabFilter === 'unmastered' ? 'active' : ''}" data-vfil="unmastered">未精熟</button>
-          <button class="chip ${ui.vocabFilter === 'starred' ? 'active' : ''}" data-vfil="starred">⭐ 星號</button>
+          <button class="chip ${ui.vocabFilter === 'starred' ? 'active' : ''}" data-vfil="starred">★ 收藏</button>
         </span>
       </div>
 
@@ -686,16 +678,13 @@
       );
 
       return `
-        <div class="page-head">
-          <div>
-            <h1 class="page-title">✍️ 文法填空衝刺</h1>
-            <p class="page-desc">鎖定多益 Part 5 單句填空與 Part 6 商務短文填空高頻考點</p>
-          </div>
+        <div class="page-head compact-mobile">
+          <h1 class="page-title">文法填空</h1>
         </div>
 
         <div class="tabs">
-          <button class="tab-btn active" data-gpart="part5">Part 5 單句填空 (${T.GRAMMAR_PART5.length}題)</button>
-          <button class="tab-btn" data-gpart="part6">Part 6 短文填空 (${T.GRAMMAR_PART6.length}篇)</button>
+          <button class="tab-btn active" data-gpart="part5">Part 5 (${T.GRAMMAR_PART5.length})</button>
+          <button class="tab-btn" data-gpart="part6">Part 6 (${T.GRAMMAR_PART6.length})</button>
         </div>
 
         <div class="filter-bar">
@@ -705,11 +694,10 @@
         <div class="card question-card">
           <div class="q-meta">
             <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span class="badge badge-primary">第 ${ui.p5Index + 1} / ${list.length} 題</span>
+              <span class="badge badge-primary">${ui.p5Index + 1} / ${list.length}</span>
               <span class="badge badge-accent">${esc(q.topic)}</span>
-              <span class="badge">目標 ${q.level}+</span>
             </div>
-            <button class="btn-ghost btn-sm" data-speak="${esc(q.stem.replace('_______', q.options[q.answer]))}">🔊 聽完整句</button>
+            <button class="btn-ghost btn-sm" data-speak="${esc(q.stem.replace('_______', q.options[q.answer]))}">聽句</button>
           </div>
 
           <p class="q-stem">${stemHtml}</p>
@@ -750,20 +738,17 @@
     // Part 6
     const p6 = T.GRAMMAR_PART6[ui.p6Index];
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">✍️ 文法填空衝刺</h1>
-          <p class="page-desc">Part 6 商務短文填空：同時訓練文法判斷與插入句文意連貫</p>
-        </div>
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">文法填空</h1>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn" data-gpart="part5">Part 5 單句填空 (${T.GRAMMAR_PART5.length}題)</button>
-        <button class="tab-btn active" data-gpart="part6">Part 6 短文填空 (${T.GRAMMAR_PART6.length}篇)</button>
+        <button class="tab-btn" data-gpart="part5">Part 5 (${T.GRAMMAR_PART5.length})</button>
+        <button class="tab-btn active" data-gpart="part6">Part 6 (${T.GRAMMAR_PART6.length})</button>
       </div>
 
       <div class="filter-bar">
-        ${T.GRAMMAR_PART6.map((item, idx) => `<button class="chip ${ui.p6Index === idx ? 'active' : ''}" data-p6-idx="${idx}">第 ${idx + 1} 篇：${esc(item.title)}</button>`).join('')}
+        ${T.GRAMMAR_PART6.map((item, idx) => `<button class="chip ${ui.p6Index === idx ? 'active' : ''}" data-p6-idx="${idx}">第 ${idx + 1} 篇</button>`).join('')}
       </div>
 
       <div class="reading-layout">
@@ -824,25 +809,24 @@
     return `
       <div class="audio-panel">
         <div class="audio-row">
-          <button class="btn-primary" id="listen-play">${ui.isPlayingAudio ? '⏹ 停止播放' : '▶ ' + playLabel}</button>
+          <button class="btn-primary" id="listen-play">${ui.isPlayingAudio ? '停止' : '▶ ' + playLabel}</button>
           <div class="wave-bars ${ui.isPlayingAudio ? 'playing' : ''}" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
           </div>
-          <select class="select" id="accent-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="口音選擇">
-            <option value="AUTO" ${settings.accent === 'AUTO' ? 'selected' : ''}>🌍 自動多口音 (${accentLabel(itemAccent)})</option>
-            <option value="US" ${settings.accent === 'US' ? 'selected' : ''}>🇺🇸 美式口音 (US)</option>
-            <option value="UK" ${settings.accent === 'UK' ? 'selected' : ''}>🇬🇧 英式口音 (UK)</option>
-            <option value="AU" ${settings.accent === 'AU' ? 'selected' : ''}>🇦🇺 澳式口音 (AU)</option>
-            <option value="CA" ${settings.accent === 'CA' ? 'selected' : ''}>🇨🇦 加式口音 (CA)</option>
+          <select class="select" id="accent-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="口音">
+            <option value="AUTO" ${settings.accent === 'AUTO' ? 'selected' : ''}>自動 (${itemAccent})</option>
+            <option value="US" ${settings.accent === 'US' ? 'selected' : ''}>US</option>
+            <option value="UK" ${settings.accent === 'UK' ? 'selected' : ''}>UK</option>
+            <option value="AU" ${settings.accent === 'AU' ? 'selected' : ''}>AU</option>
+            <option value="CA" ${settings.accent === 'CA' ? 'selected' : ''}>CA</option>
           </select>
-          <select class="select" id="rate-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="語速調整">
-            ${[0.8, 0.9, 1.0, 1.15, 1.25].map((r) => `<option value="${r}" ${Number(settings.speechRate) === r ? 'selected' : ''}>⚡ ${r}x 語速</option>`).join('')}
+          <select class="select" id="rate-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="語速">
+            ${[0.8, 0.9, 1.0, 1.15, 1.25].map((r) => `<option value="${r}" ${Number(settings.speechRate) === r ? 'selected' : ''}>${r}x</option>`).join('')}
           </select>
-          <button class="btn-ghost btn-sm" id="test-sound-btn" title="測試手機聲音是否正常">🔔 測試聲音</button>
-          <button class="btn-ghost btn-sm" id="toggle-script" style="margin-left:auto">${ui.showScript ? '🙈 隱藏聽力稿' : '📝 顯示聽力稿'}</button>
+          <button class="btn-ghost btn-sm" id="test-sound-btn" title="測試聲音">測音</button>
+          <button class="btn-ghost btn-sm" id="toggle-script" style="margin-left:auto">${ui.showScript ? '隱藏稿' : '看聽力稿'}</button>
         </div>
-        <div style="margin-top:8px;font-size:12px;color:var(--text-muted)">💡 手機若沒聲音：請關閉側邊靜音開關、調高媒體音量，或點「🔔 測試聲音」檢查。</div>
-        ${!speech.isSupported() ? '<div style="margin-top:6px;font-size:12.5px;color:var(--danger)">此瀏覽器不支援語音朗讀，請點擊「顯示聽力稿」搭配練習，或使用 Safari / Chrome / Edge。</div>' : ''}
+        ${!speech.isSupported() ? '<div style="margin-top:6px;font-size:12.5px;color:var(--danger)">此瀏覽器不支援語音朗讀，請點「看聽力稿」練習。</div>' : ''}
       </div>
     `;
   }
@@ -909,8 +893,8 @@
           </div>
           ${renderAudioControls(item.accent, '盲聽題目與 A–C 回應')}
           <div style="padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:14px">
-            <div style="font-weight:800;font-size:16px">${reveal ? esc(item.question) : '🎧 盲聽模式：請按上方播放鍵聆聽問句與三個回應'}</div>
-            ${reveal ? `<div style="font-size:13.5px;color:var(--text-muted);margin-top:4px">${esc(item.questionZh)}</div>` : ''}
+            <div style="font-weight:800;font-size:19px;line-height:1.5">${reveal ? esc(item.question) : '按上方播放鍵開始盲聽'}</div>
+            ${reveal ? `<div style="font-size:14px;color:var(--text-muted);margin-top:4px">${esc(item.questionZh)}</div>` : ''}
           </div>
           <div class="options-list">
             ${item.options.map((opt, idx) => {
@@ -961,15 +945,14 @@
           ${renderAudioControls(item.accent, isP3 ? '播放完整雙人對話' : '播放完整獨白廣播')}
           ${ui.showScript || submitted ? `
             <div class="transcript-box">
-              <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:8px;font-weight:700">點擊任意句子可單句重聽：</div>
               ${item.lines.map((ln, li) => `
                 <div class="transcript-line ${ui.speakingLine === li ? 'speaking' : ''}" data-speak-line="${li}">
-                  <div><span class="speaker-tag">${esc(ln.speaker === 'M' ? '👨 Man' : ln.speaker === 'W' ? '👩 Woman' : '🎙️ ' + ln.speaker)}</span>${esc(ln.text)}</div>
+                  <div><span class="speaker-tag">${esc(ln.speaker === 'M' ? 'M' : ln.speaker === 'W' ? 'W' : ln.speaker)}</span>${esc(ln.text)}</div>
                   <div class="transcript-zh">${esc(ln.zh)}</div>
                 </div>
               `).join('')}
             </div>
-          ` : `<div style="font-size:13.5px;color:var(--text-muted)">💡 實戰技巧：先快速掃描下方 3 個題幹，再按「播放」抓關鍵字，對完答案後可展開中英對照聽力稿！</div>`}
+          ` : ''}
         </div>
 
         <div style="display:flex;flex-direction:column;gap:14px">
@@ -977,7 +960,7 @@
             const picked = answers[qi];
             return `
               <div class="card card-compact">
-                <div style="font-weight:800;font-size:15.5px;margin-bottom:10px">${qi + 1}. ${esc(q.stem)}</div>
+                <div class="q-stem-sm">${qi + 1}. ${esc(q.stem)}</div>
                 <div class="options-list">
                   ${q.options.map((opt, oi) => {
                     let cls = '';
@@ -1008,18 +991,15 @@
     }
 
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">🎧 多口音聽力特訓</h1>
-          <p class="page-desc">支援美、英、澳、加四國口音切換與 0.8x–1.25x 語速控制，還原多益真實考場</p>
-        </div>
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">多口音聽力</h1>
       </div>
 
       <div class="tabs">
-        <button class="tab-btn ${ui.listenPart === 'part1' ? 'active' : ''}" data-lpart="part1">Part 1 照片 (${T.LISTENING_PART1.length})</button>
-        <button class="tab-btn ${ui.listenPart === 'part2' ? 'active' : ''}" data-lpart="part2">Part 2 應答 (${T.LISTENING_PART2.length})</button>
-        <button class="tab-btn ${ui.listenPart === 'part3' ? 'active' : ''}" data-lpart="part3">Part 3 對話 (${T.LISTENING_PART3.length}組)</button>
-        <button class="tab-btn ${ui.listenPart === 'part4' ? 'active' : ''}" data-lpart="part4">Part 4 獨白 (${T.LISTENING_PART4.length}組)</button>
+        <button class="tab-btn ${ui.listenPart === 'part1' ? 'active' : ''}" data-lpart="part1">Part 1 (${T.LISTENING_PART1.length})</button>
+        <button class="tab-btn ${ui.listenPart === 'part2' ? 'active' : ''}" data-lpart="part2">Part 2 (${T.LISTENING_PART2.length})</button>
+        <button class="tab-btn ${ui.listenPart === 'part3' ? 'active' : ''}" data-lpart="part3">Part 3 (${T.LISTENING_PART3.length})</button>
+        <button class="tab-btn ${ui.listenPart === 'part4' ? 'active' : ''}" data-lpart="part4">Part 4 (${T.LISTENING_PART4.length})</button>
       </div>
 
       ${body}
@@ -1063,15 +1043,12 @@
   function renderReading() {
     const item = T.READING_PART7[ui.rIndex];
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">📄 閱讀理解 Part 7</h1>
-          <p class="page-desc">商務電郵、群組即時訊息、政策公告與雙篇跨文件比對題型</p>
-        </div>
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">閱讀理解 Part 7</h1>
       </div>
 
       <div class="filter-bar">
-        ${T.READING_PART7.map((r, i) => `<button class="chip ${ui.rIndex === i ? 'active' : ''}" data-r-idx="${i}">第 ${i + 1} 組：${esc(r.title)}</button>`).join('')}
+        ${T.READING_PART7.map((r, i) => `<button class="chip ${ui.rIndex === i ? 'active' : ''}" data-r-idx="${i}">第 ${i + 1} 組</button>`).join('')}
       </div>
 
       <div class="reading-layout">
@@ -1085,7 +1062,7 @@
             const picked = ui.rAnswers[qi];
             return `
               <div class="card card-compact">
-                <div style="font-weight:800;font-size:15.5px;margin-bottom:10px">${qi + 1}. ${esc(q.stem)}</div>
+                <div class="q-stem-sm">${qi + 1}. ${esc(q.stem)}</div>
                 <div class="options-list">
                   ${q.options.map((opt, oi) => {
                     let cls = '';
@@ -1205,25 +1182,19 @@
     if (!ui.mockActive && !ui.mockFinished) {
       const hist = store.get().mockHistory;
       return `
-        <div class="page-head">
-          <div>
-            <h1 class="page-title">⏱️ 計時模擬小測驗</h1>
-            <p class="page-desc">15 分鐘聽讀混合實戰（Part 1 + 2 + 5 + 7），考完自動換算多益 990 分預估落點</p>
-          </div>
+        <div class="page-head compact-mobile">
+          <h1 class="page-title">計時模考</h1>
         </div>
 
         <div class="card" style="text-align:center;padding:34px 22px;margin-bottom:18px">
-          <div style="font-size:46px;margin-bottom:8px">🏆</div>
-          <h2 style="margin:0 0 8px">準備好進入 1/31 實戰模式了嗎？</h2>
-          <p style="color:var(--text-muted);max-width:540px;margin:0 auto 20px">
-            系統將隨機抽選 2 題照片描述、4 題應答聽力、6 題 Part 5 文法與 1 組 Part 7 商務閱讀，限時 15 分鐘。答錯題目將自動收錄至錯題本。
-          </p>
-          <button class="btn-primary" id="mock-start" style="font-size:16px;padding:12px 28px">🚀 開始計時模考</button>
+          <div style="font-size:13px;font-weight:800;color:var(--text-muted);letter-spacing:0.06em;margin-bottom:6px">15 MIN · PART 1 / 2 / 5 / 7</div>
+          <h2 style="margin:0 0 18px;font-size:24px">15 分鐘聽讀模擬考</h2>
+          <button class="btn-primary" id="mock-start" style="font-size:16px;padding:12px 30px">開始計時模考</button>
         </div>
 
         ${hist.length ? `
           <div class="card">
-            <h3 style="margin:0 0 12px">📈 歷史模考成績紀錄</h3>
+            <h3 style="margin:0 0 12px">歷史成績</h3>
             <div class="plan-list">
               ${hist.slice(0, 8).map((h) => `
                 <div class="plan-row" style="justify-content:space-between;align-items:center">
@@ -1344,124 +1315,96 @@
     const cities = ['台北市', '新北市', '基隆市', '桃園市', '新竹市', '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市', '台南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣', '台東縣', '澎湖縣', '金門縣'];
 
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">多益線上報名快捷助手</h1>
-          <p class="page-desc">一鍵前往台灣多益官方報名網站，並自動帶入 App 已知場次與個人資料，點一下即可複製貼上</p>
-        </div>
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">多益線上報名</h1>
       </div>
 
-      <div class="card" style="margin-bottom:18px">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
-          <div>
-            <div style="font-weight:800;font-size:17px">台灣多益官方報名直達捷徑</div>
-            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">目標場次已自動帶入：<strong>${esc(s.settings.examDate)}</strong>（目標 ${s.settings.targetScore} 分）</div>
-          </div>
-          <span class="badge badge-primary">官方認證網域</span>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px">
+          <div style="font-weight:800;font-size:16.5px">官方報名捷徑</div>
+          <span class="badge badge-primary">${esc(s.settings.examDate)}</span>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
           <a class="btn-primary" href="https://www.examservice.com.tw/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
-            前往多益線上報名（測驗服務專區）↗
+            前往多益線上報名 ↗
           </a>
           <a class="btn-secondary" href="https://www.toeic.com.tw/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
-            查詢最新場次與簡章（TOEIC 官網）↗
+            場次與簡章 ↗
           </a>
         </div>
-        <div style="margin-top:12px;font-size:12.5px;color:var(--text-muted);line-height:1.55">
-          安全說明：受瀏覽器跨站安全政策限制，App 無法直接寫入多益官網表單。上方已自動帶入你的目標日期與帳號資料，填好下方常用資料後點欄位右側「複製」即可秒貼到官網。
-        </div>
       </div>
 
-      <div class="grid-2" style="margin-bottom:18px">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-            <h2 style="margin:0;font-size:16.5px">已帶入的報名常用資料</h2>
-            <span class="badge">僅存本機・不上傳雲端</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:11px">
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              報考場次日期（自動帶入 App 設定）
-              <div class="copy-row">
-                <input type="text" class="input" id="reg-exam-date" value="${esc(s.settings.examDate)}" readonly />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-exam-date">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              中文姓名
-              <div class="copy-row">
-                <input type="text" class="input" id="reg-zh-name" value="${esc(autoName)}" placeholder="例：王小明" />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-zh-name">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              護照英文姓名（需與護照一致，用於多益證書）
-              <div class="copy-row">
-                <input type="text" class="input" id="reg-en-name" value="${esc(reg.enName || '')}" placeholder="例：WANG, XIAO-MING" />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-en-name">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              聯絡 Email（已登入會自動帶入）
-              <div class="copy-row">
-                <input type="email" class="input" id="reg-email" value="${esc(autoEmail)}" placeholder="you@example.com" />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-email">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              手機號碼
-              <div class="copy-row">
-                <input type="tel" class="input" id="reg-phone" value="${esc(reg.phone || '')}" placeholder="09xx-xxx-xxx" />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-phone">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              偏好考區
-              <div class="copy-row">
-                <select class="select" id="reg-city">
-                  ${cities.map((ct) => `<option value="${ct}" ${(reg.city || '台北市') === ct ? 'selected' : ''}>${ct}</option>`).join('')}
-                </select>
-                <button class="btn-ghost btn-sm" data-copy-input="reg-city">複製</button>
-              </div>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              成績單寄送地址
-              <div class="copy-row">
-                <input type="text" class="input" id="reg-address" value="${esc(reg.address || '')}" placeholder="縣市鄉鎮市區路街號樓" />
-                <button class="btn-ghost btn-sm" data-copy-input="reg-address">複製</button>
-              </div>
-            </label>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
-              <button class="btn-primary" id="save-reg-profile">儲存報名資料</button>
-              <button class="btn-secondary" id="copy-all-reg">一鍵複製全部摘要</button>
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          <h2 style="margin:0;font-size:16px">報名資料快貼（僅存本機）</h2>
+          <button class="btn-secondary btn-sm" id="copy-all-reg">複製全部</button>
+        </div>
+        <div class="grid-2" style="gap:10px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            目標場次
+            <div class="copy-row">
+              <input type="text" class="input" id="reg-exam-date" value="${esc(s.settings.examDate)}" readonly />
+              <button class="btn-ghost btn-sm" data-copy-input="reg-exam-date">複製</button>
             </div>
-          </div>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            中文姓名
+            <div class="copy-row">
+              <input type="text" class="input" id="reg-zh-name" value="${esc(autoName)}" placeholder="王小明" />
+              <button class="btn-ghost btn-sm" data-copy-input="reg-zh-name">複製</button>
+            </div>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            護照英文名
+            <div class="copy-row">
+              <input type="text" class="input" id="reg-en-name" value="${esc(reg.enName || '')}" placeholder="WANG, XIAO-MING" />
+              <button class="btn-ghost btn-sm" data-copy-input="reg-en-name">複製</button>
+            </div>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            Email
+            <div class="copy-row">
+              <input type="email" class="input" id="reg-email" value="${esc(autoEmail)}" placeholder="you@example.com" />
+              <button class="btn-ghost btn-sm" data-copy-input="reg-email">複製</button>
+            </div>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            手機
+            <div class="copy-row">
+              <input type="tel" class="input" id="reg-phone" value="${esc(reg.phone || '')}" placeholder="09xx-xxx-xxx" />
+              <button class="btn-ghost btn-sm" data-copy-input="reg-phone">複製</button>
+            </div>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            考區
+            <div class="copy-row">
+              <select class="select" id="reg-city">
+                ${cities.map((ct) => `<option value="${ct}" ${(reg.city || '台北市') === ct ? 'selected' : ''}>${ct}</option>`).join('')}
+              </select>
+              <button class="btn-ghost btn-sm" data-copy-input="reg-city">複製</button>
+            </div>
+          </label>
         </div>
-
-        <div class="card">
-          <h2 style="margin:0 0 12px;font-size:16.5px">報名前必備檢核清單</h2>
-          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
-            <label class="checklist-item">
-              <input type="checkbox" style="margin-top:3px" />
-              <span><strong>2 吋證件照電子檔</strong>：近 6 個月正面半身彩色白底 JPG，建議 531×709 px 以上、不可過度修圖。</span>
-            </label>
-            <label class="checklist-item">
-              <input type="checkbox" style="margin-top:3px" />
-              <span><strong>有效證件</strong>：本國籍需備妥中華民國國民身分證正本（或效期內護照）。</span>
-            </label>
-            <label class="checklist-item">
-              <input type="checkbox" style="margin-top:3px" />
-              <span><strong>確認報名截止日與繳費</strong>：測驗服務專區線上報名完成後須於期限內完成繳費才算報名成功。</span>
-            </label>
-            <label class="checklist-item">
-              <input type="checkbox" style="margin-top:3px" />
-              <span><strong>核對英文拼音</strong>：證書上的英文姓名需與護照一致，避免日後申請學校或公司受阻。</span>
-            </label>
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;margin-top:10px">
+          成績單寄送地址
+          <div class="copy-row">
+            <input type="text" class="input" id="reg-address" value="${esc(reg.address || '')}" placeholder="縣市鄉鎮市區路街號樓" />
+            <button class="btn-ghost btn-sm" data-copy-input="reg-address">複製</button>
           </div>
-          <div style="padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-muted)">
-            小提醒：敏感個資（如身分證字號）建議直接於多益官方網站輸入，不需保存在本 App 中，最安全放心。
-          </div>
+        </label>
+        <div style="margin-top:12px">
+          <button class="btn-primary" id="save-reg-profile">儲存本機資料</button>
         </div>
       </div>
+
+      <details class="clean-details">
+        <summary>報名前檢核清單</summary>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>2 吋白底證件照 JPG（531×709 px 以上）</span></label>
+          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>有效身分證正本（或效期內護照）</span></label>
+          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>英文姓名與護照拼音完全一致</span></label>
+        </div>
+      </details>
     `;
   }
 
@@ -1476,154 +1419,90 @@
       : '尚未同步';
 
     return `
-      <div class="page-head">
-        <div>
-          <h1 class="page-title">帳號、同步 &amp; 錯題設定</h1>
-          <p class="page-desc">建立雲端帳號跨裝置自動同步、一鍵分享給朋友，並集中消滅錯題</p>
-        </div>
+      <div class="page-head compact-mobile">
+        <h1 class="page-title">帳號與錯題</h1>
       </div>
 
       <!-- Cloud Account & Multi-Device Auto Sync -->
-      <div class="card" style="margin-bottom:18px">
-        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
-          <div>
-            <h2 style="margin:0;font-size:17px">雲端帳號與跨裝置自動同步</h2>
-            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">你和朋友都能各自建帳號，登入後手機、平板、電腦進度自動同步</div>
-          </div>
-          <span class="badge ${c.user ? 'badge-success' : c.configured ? 'badge-primary' : ''}">
-            ${c.user ? '已登入雲端同步' : c.configured ? '雲端已就緒' : '尚未連接雲端伺服器'}
+      <div class="card" style="margin-bottom:16px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          <h2 style="margin:0;font-size:16.5px">雲端帳號</h2>
+          <span class="badge ${c.user ? 'badge-success' : 'badge-primary'}">
+            ${c.user ? '已同步' : '跨裝置同步'}
           </span>
         </div>
 
         ${c.user ? `
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:12px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border)">
             <div>
-              <div style="font-weight:800;font-size:15.5px">${esc(s.settings.profileName || (c.user.user_metadata && c.user.user_metadata.display_name) || '已登入使用者')}</div>
-              <div style="font-size:13px;color:var(--text-muted)">${esc(c.user.email || '')}</div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:4px">
-                同步狀態：${esc(c.syncStatus.message || '自動同步已開啟')} · 最後同步：${lastSyncText}
-              </div>
+              <div style="font-weight:800;font-size:15.5px">${esc(s.settings.profileName || (c.user.user_metadata && c.user.user_metadata.display_name) || '使用者')}</div>
+              <div style="font-size:13px;color:var(--text-muted)">${esc(c.user.email || '')} · ${lastSyncText}</div>
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:8px">
-              <button class="btn-secondary btn-sm" id="cloud-pull-btn">從雲端拉取</button>
-              <button class="btn-primary btn-sm" id="cloud-push-btn">立即上傳同步</button>
+              <button class="btn-secondary btn-sm" id="cloud-pull-btn">拉取</button>
+              <button class="btn-primary btn-sm" id="cloud-push-btn">同步</button>
               <button class="btn-danger btn-sm" id="cloud-signout-btn">登出</button>
             </div>
           </div>
         ` : `
-          <div class="tabs" style="margin-bottom:12px">
-            <button class="tab-btn ${ui.authMode === 'signin' ? 'active' : ''}" data-auth-mode="signin">登入帳號</button>
-            <button class="tab-btn ${ui.authMode === 'signup' ? 'active' : ''}" data-auth-mode="signup">建立新帳號</button>
+          <div class="tabs" style="margin-bottom:10px">
+            <button class="tab-btn ${ui.authMode === 'signin' ? 'active' : ''}" data-auth-mode="signin">登入</button>
+            <button class="tab-btn ${ui.authMode === 'signup' ? 'active' : ''}" data-auth-mode="signup">註冊新帳號</button>
           </div>
           <div class="grid-2" style="gap:10px;margin-bottom:10px">
-            ${ui.authMode === 'signup' ? `
-              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-                使用者暱稱
-                <input type="text" class="input" id="auth-name" value="${esc(s.settings.profileName || '')}" placeholder="例：Steve 或 朋友名字" />
-              </label>
-            ` : ''}
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              Email 信箱
-              <input type="email" class="input" id="auth-email" value="${esc((s.regProfile && s.regProfile.email) || '')}" placeholder="you@example.com" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
-              密碼（至少 6 碼）
-              <input type="password" class="input" id="auth-password" placeholder="••••••••" />
-            </label>
+            ${ui.authMode === 'signup' ? `<input type="text" class="input" id="auth-name" value="${esc(s.settings.profileName || '')}" placeholder="暱稱" />` : ''}
+            <input type="email" class="input" id="auth-email" value="${esc((s.regProfile && s.regProfile.email) || '')}" placeholder="Email" />
+            <input type="password" class="input" id="auth-password" placeholder="密碼（至少 6 碼）" />
           </div>
-          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
             <button class="btn-primary" id="auth-submit-btn" ${ui.authBusy ? 'disabled' : ''}>
-              ${ui.authBusy ? '處理中…' : ui.authMode === 'signup' ? '註冊並開啟自動同步' : '登入並同步進度'}
+              ${ui.authBusy ? '處理中…' : ui.authMode === 'signup' ? '註冊並同步' : '登入'}
             </button>
-            ${!c.embedded ? `<button class="btn-ghost btn-sm" id="toggle-cloud-setup">${ui.showCloudSetup || !c.configured ? '收合雲端設定' : '雲端伺服器設定'}</button>` : ''}
+            <button class="btn-secondary btn-sm" id="share-app-btn">分享給朋友</button>
           </div>
         `}
-
-        ${(!c.embedded && (ui.showCloudSetup || !c.configured)) ? `
-          <div style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border)">
-            <div style="font-weight:800;font-size:14px;margin-bottom:6px">連接免費 Supabase 雲端資料庫（只需設一次）</div>
-            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:10px">
-              1. 到 <strong>supabase.com</strong> 免費建立專案 → 在 SQL Editor 貼上下方 SQL 按 Run。<br/>
-              2. 到 Project Settings → API 複製 <strong>Project URL</strong> 與 <strong>anon public key</strong> 貼在下方（或把這兩個值貼給 AI 寫進程式碼，你跟朋友就完全不用手動填！）。
-            </div>
-            <div class="grid-2" style="gap:10px;margin-bottom:10px">
-              <input type="url" class="input" id="sb-url" value="${esc(c.configUrl || '')}" placeholder="https://xxxx.supabase.co" />
-              <input type="text" class="input" id="sb-key" placeholder="貼上 Supabase anon public key" />
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-              <button class="btn-primary btn-sm" id="save-cloud-cfg">儲存雲端連線</button>
-              <button class="btn-secondary btn-sm" id="copy-sql-btn">複製建表 SQL</button>
-              ${c.configured ? '<button class="btn-ghost btn-sm" id="clear-cloud-cfg">清除連線設定</button>' : ''}
-            </div>
-            <pre class="sql-box">${esc(cloud.SQL_SCHEMA)}</pre>
-          </div>
-        ` : ''}
       </div>
 
-      <div class="grid-2" style="margin-bottom:18px">
-        <div class="card">
-          <h2 style="margin:0 0 12px;font-size:17px">考試目標與個人設定</h2>
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
-              暱稱（會自動帶入帳號與報名助手）
-              <input type="text" class="input" id="set-name" value="${esc(s.settings.profileName || '')}" placeholder="例：Steve" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
-              考試日期
-              <input type="date" class="input" id="set-date" value="${esc(s.settings.examDate)}" />
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
-              目標分數
-              <select class="select" id="set-score">
-                ${[600, 730, 800, 860, 900, 950].map((sc) => `<option value="${sc}" ${Number(s.settings.targetScore) === sc ? 'selected' : ''}>${sc} 分${sc >= 860 ? '（金色證書）' : ''}</option>`).join('')}
-              </select>
-            </label>
-            <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
-              每日衝刺題數目標
-              <input type="number" min="5" max="200" class="input" id="set-goal" value="${s.settings.dailyGoal}" />
-            </label>
-            <button class="btn-primary" id="save-settings">儲存設定</button>
-          </div>
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 12px;font-size:16.5px">考試設定</h2>
+        <div class="grid-2" style="gap:10px;margin-bottom:12px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            暱稱
+            <input type="text" class="input" id="set-name" value="${esc(s.settings.profileName || '')}" placeholder="Steve" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            考試日期
+            <input type="date" class="input" id="set-date" value="${esc(s.settings.examDate)}" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            目標分數
+            <select class="select" id="set-score">
+              ${[600, 730, 800, 860, 900, 950].map((sc) => `<option value="${sc}" ${Number(s.settings.targetScore) === sc ? 'selected' : ''}>${sc} 分</option>`).join('')}
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700">
+            每日題數
+            <input type="number" min="5" max="200" class="input" id="set-goal" value="${s.settings.dailyGoal}" />
+          </label>
         </div>
-
-        <div class="card">
-          <h2 style="margin:0 0 12px;font-size:17px">免後台快速同步 &amp; 分享給朋友</h2>
-          <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 12px">
-            即使還沒連接雲端資料庫，也能用「一鍵同步連結」把目前進度傳到另一台手機／電腦，或直接把 App 分享給朋友獨立使用！
-          </p>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-            <button class="btn-primary btn-sm" id="copy-sync-link">複製一鍵同步連結</button>
-            <button class="btn-secondary btn-sm" id="share-app-btn">分享 App 給朋友</button>
-            <button class="btn-ghost btn-sm" id="export-file">下載備份檔 (.json)</button>
-            <button class="btn-ghost btn-sm" id="copy-sync">複製備份文字</button>
-            <label class="btn-ghost btn-sm" style="cursor:pointer">
-              匯入備份檔
-              <input type="file" id="import-file" accept=".json" style="display:none" />
-            </label>
-          </div>
-          <textarea class="textarea full-width" id="sync-textarea" rows="3" placeholder="在此貼上從另一台裝置複製的備份文字，再按「套用備份」..."></textarea>
-          <div style="display:flex;justify-content:space-between;margin-top:8px;gap:8px">
-            <button class="btn-primary btn-sm" id="apply-sync">套用備份文字</button>
-            <button class="btn-danger btn-sm" id="reset-all">重置所有紀錄</button>
-          </div>
-        </div>
+        <button class="btn-primary btn-sm" id="save-settings">儲存設定</button>
       </div>
 
-      <div class="card" style="margin-bottom:18px">
-        <h2 style="margin:0 0 12px;font-size:17px">錯題本 (${mistakes.length} 題)</h2>
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 12px;font-size:16.5px">錯題本 (${mistakes.length})</h2>
         ${!mistakes.length
-          ? '<div style="color:var(--text-muted);font-size:14px">目前沒有積壓錯題，練習文法、聽力、閱讀或模考時答錯的題目會自動收錄在這裡。</div>'
+          ? '<div style="color:var(--text-muted);font-size:14px">目前無錯題</div>'
           : `<div style="display:flex;flex-direction:column;gap:12px">
               ${mistakes.map((m) => `
                 <div style="padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2)">
                   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
                     <span class="badge badge-danger">${esc(m.section)}</span>
-                    <button class="btn-success btn-sm" data-clear-mistake="${esc(m.id)}">✅ 標記已學會</button>
+                    <button class="btn-success btn-sm" data-clear-mistake="${esc(m.id)}">已學會</button>
                   </div>
                   ${m.payload ? `
-                    <div style="font-weight:700;margin-bottom:4px">${esc(m.payload.stem)}</div>
-                    <div style="font-size:13.5px;color:var(--success);font-weight:700;margin-bottom:4px">正解：${'ABCD'[m.payload.answer]}. ${esc(m.payload.options[m.payload.answer])}</div>
-                    <div style="font-size:13px;color:var(--text-muted)">${esc(m.payload.explanation)}</div>
+                    <div style="font-weight:700;font-size:16.5px;margin-bottom:4px">${esc(m.payload.stem)}</div>
+                    <div style="font-size:15px;color:var(--success);font-weight:700;margin-bottom:4px">正解：${'ABCD'[m.payload.answer]}. ${esc(m.payload.options[m.payload.answer])}</div>
+                    <div style="font-size:13.5px;color:var(--text-muted)">${esc(m.payload.explanation)}</div>
                   ` : `<div>${esc(m.label)}</div>`}
                 </div>
               `).join('')}
@@ -1631,24 +1510,38 @@
         }
       </div>
 
-      <div class="card">
-        <h2 style="margin:0 0 12px;font-size:17px">⭐ 星號收藏單字 (${starredWords.length} 字)</h2>
+      <div class="card" style="margin-bottom:16px">
+        <h2 style="margin:0 0 12px;font-size:16.5px">收藏單字 (${starredWords.length})</h2>
         ${!starredWords.length
-          ? '<div style="color:var(--text-muted);font-size:14px">尚未收藏單字，在單字閃卡按右上角星星即可加入重點複習清單。</div>'
+          ? '<div style="color:var(--text-muted);font-size:14px">尚未收藏單字</div>'
           : `<div class="vocab-list-grid">
               ${starredWords.map((w) => `
                 <div class="vocab-mini">
                   <div style="display:flex;justify-content:space-between;align-items:center">
-                    <strong>${esc(w.word)} <span style="font-size:12px;color:var(--text-muted)">${esc(w.pos)}</span></strong>
-                    <button class="icon-btn" style="width:30px;height:30px" data-speak="${esc(w.word)}">🔊</button>
+                    <strong style="font-size:19px">${esc(w.word)} <span style="font-size:12.5px;color:var(--text-muted)">${esc(w.pos)}</span></strong>
+                    <button class="btn-ghost btn-sm" style="padding:4px 9px;min-height:30px" data-speak="${esc(w.word)}">聽</button>
                   </div>
-                  <div style="color:var(--primary);font-weight:700;font-size:14px">${esc(w.meaning)}</div>
-                  <div style="font-size:12.5px;color:var(--text-muted)">${esc(w.example)}</div>
+                  <div style="color:var(--primary);font-weight:700;font-size:15px">${esc(w.meaning)}</div>
                 </div>
               `).join('')}
             </div>`
         }
       </div>
+
+      <details class="clean-details">
+        <summary>手動備份與資料管理</summary>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <button class="btn-secondary btn-sm" id="copy-sync-link">複製同步連結</button>
+          <button class="btn-ghost btn-sm" id="export-file">下載 JSON</button>
+          <button class="btn-ghost btn-sm" id="copy-sync">複製文字</button>
+          <label class="btn-ghost btn-sm" style="cursor:pointer">匯入 JSON<input type="file" id="import-file" accept=".json" style="display:none" /></label>
+        </div>
+        <textarea class="textarea full-width" id="sync-textarea" rows="2" placeholder="貼上備份文字..."></textarea>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;gap:8px">
+          <button class="btn-primary btn-sm" id="apply-sync">套用備份</button>
+          <button class="btn-danger btn-sm" id="reset-all">重置紀錄</button>
+        </div>
+      </details>
     `;
   }
 
