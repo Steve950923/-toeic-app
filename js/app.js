@@ -1247,12 +1247,13 @@
 
     clearInterval(ui.mockTimerId);
     ui.mockTimerId = setInterval(() => {
+      if (ui.view !== 'mock' || !ui.mockActive) return;
       ui.mockSecondsLeft -= 1;
       const el = document.getElementById('mock-timer');
       if (el) {
         const m = String(Math.floor(Math.max(0, ui.mockSecondsLeft) / 60)).padStart(2, '0');
         const s = String(Math.max(0, ui.mockSecondsLeft) % 60).padStart(2, '0');
-        el.textContent = `⏱ ${m}:${s}`;
+        el.textContent = `${m}:${s}`;
         el.classList.toggle('urgent', ui.mockSecondsLeft <= 120);
       }
       if (ui.mockSecondsLeft <= 0) finishMockTest();
@@ -2266,10 +2267,12 @@
     document.addEventListener('change', (e) => {
       if (e.target.id === 'accent-select') {
         store.updateSettings({ accent: e.target.value });
-        toast(`已切換口音：${accentLabel(e.target.value)}`);
+        toast(`口音：${accentLabel(e.target.value)}`);
+        render();
       } else if (e.target.id === 'rate-select') {
         store.updateSettings({ speechRate: Number(e.target.value) });
-        toast(`已切換語速：${e.target.value}x`);
+        toast(`語速：${e.target.value}x`);
+        render();
       } else if (e.target.id === 'import-file' && e.target.files[0]) {
         const reader = new FileReader();
         reader.onload = () => {
