@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=9" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=9" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=9" />
-  <link rel="stylesheet" href="css/styles.css?v=12" />
+  <link rel="stylesheet" href="css/styles.css?v=13" />
   <script>
     (function () {
       try {
@@ -56,6 +56,10 @@
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item back-nav-item hidden" id="desktop-back-btn" type="button">
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></span>
+          <span class="nav-label" id="desktop-back-label">返回上一頁</span>
+        </button>
         <button class="nav-item active" data-view="dashboard">
           <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
           <span class="nav-label">衝刺總覽</span>
@@ -112,10 +116,11 @@
       <!-- Top Mobile / Compact Header -->
       <header class="topbar">
         <div class="topbar-left">
-          <button class="icon-btn topbar-back hidden" id="topbar-back-btn" title="返回上一頁" aria-label="返回上一頁">
+          <button class="topbar-back-pill hidden" id="topbar-back-btn" type="button" title="返回上一頁" aria-label="返回上一頁">
             <svg class="ui-ic" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            <span id="topbar-back-label">返回</span>
           </button>
-          <span class="topbar-logo"><img src="icons/icon-192.png?v=8" alt="" /></span>
+          <span class="topbar-logo" id="topbar-logo"><img src="icons/icon-192.png?v=8" alt="" /></span>
           <div>
             <div class="topbar-title" id="topbar-title">TOEIC 1/31 衝刺</div>
             <div class="topbar-sub" id="topbar-countdown">距離考試剩 -- 天</div>
@@ -183,6 +188,6 @@
   <script src="js/store.js?v=10"></script>
   <script src="js/cloud.js?v=10"></script>
   <script src="js/speech.js?v=10"></script>
-  <script src="js/app.js?v=12"></script>
+  <script src="js/app.js?v=13"></script>
 </body>
 </html>

@@ -892,17 +892,17 @@ button, input, select, textarea {
   height: 20px;
 }
 
-/* ---------- Flashcard 3D (Large English Typography) ---------- */
+/* ---------- Flashcard 3D (Version D Full-Focus Giant Typography) ---------- */
 .flashcard-stage {
   perspective: 1200px;
-  max-width: 680px;
-  margin: 0 auto 18px;
+  max-width: 700px;
+  margin: 0 auto 14px;
 }
 
 .flashcard {
   position: relative;
   width: 100%;
-  min-height: 370px;
+  min-height: clamp(390px, 57dvh, 520px);
   transform-style: preserve-3d;
   transition: transform 0.48s cubic-bezier(0.22, 0.8, 0.36, 1);
   cursor: pointer;
@@ -919,8 +919,8 @@ button, input, select, textarea {
   -webkit-backface-visibility: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 24px;
-  padding: 26px 24px;
+  border-radius: 26px;
+  padding: 22px 22px 20px;
   box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
@@ -932,38 +932,38 @@ button, input, select, textarea {
 }
 
 .fc-word {
-  font-size: clamp(40px, 10.5vw, 54px);
+  font-size: clamp(44px, 12.5vw, 64px);
   font-weight: 900;
-  letter-spacing: -0.025em;
-  line-height: 1.12;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
   text-align: center;
-  margin: 12px 0 8px;
+  margin: 10px 0 8px;
   word-break: break-word;
 }
 
 .fc-phonetic {
   text-align: center;
   color: var(--text-muted);
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 600;
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
 .fc-meaning {
-  font-size: clamp(24px, 6.5vw, 30px);
+  font-size: clamp(26px, 7vw, 34px);
   font-weight: 900;
   color: var(--primary);
   text-align: center;
-  margin: 6px 0 10px;
+  margin: 6px 0 12px;
 }
 
 .fc-example {
   background: var(--surface-2);
   border-left: 4px solid var(--primary);
   padding: 14px 16px;
-  border-radius: 12px;
-  font-size: 17px;
-  line-height: 1.6;
+  border-radius: 14px;
+  font-size: 17.5px;
+  line-height: 1.62;
   font-weight: 600;
 }
 
@@ -1007,10 +1007,10 @@ button, input, select, textarea {
 }
 
 .q-stem {
-  font-size: clamp(19px, 4.6vw, 22px);
+  font-size: clamp(20px, 5vw, 24px);
   font-weight: 700;
   line-height: 1.65;
-  margin: 4px 0 20px;
+  margin: 6px 0 22px;
 }
 
 .q-stem-sm {
@@ -1561,29 +1561,143 @@ button, input, select, textarea {
   .splash-progress-bar { animation: none; width: 100%; }
 }
 
-/* ---------- Mobile Topbar Back Button & Swipe-Right Back Indicator ---------- */
-.topbar-back {
-  width: 34px;
+/* ---------- Mobile Topbar Back Pill, Version D In-Card Dropdown & Swipe Back ---------- */
+.topbar-back-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   height: 34px;
-  border-radius: 10px;
+  padding: 0 11px 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.topbar-back-pill .ui-ic {
+  width: 16px;
+  height: 16px;
+}
+
+.back-nav-item {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.card-menu-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  max-width: 72%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-menu-pill:hover {
+  border-color: var(--primary);
+}
+
+.study-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(6, 8, 13, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px 14px calc(16px + var(--safe-bottom));
+}
+
+@media (min-width: 901px) {
+  .study-menu-backdrop {
+    align-items: center;
+  }
+}
+
+.study-menu-sheet {
+  width: min(520px, 100%);
+  max-height: 78dvh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 18px 18px 20px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  animation: slideUp 0.18s ease;
+}
+
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 800;
+  font-size: 15.5px;
+}
+
+.sheet-sec-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+  letter-spacing: 0.03em;
+}
+
+.audio-focus-box {
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.audio-play-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .swipe-back-indicator {
   position: fixed;
   left: 0;
   top: 50%;
-  z-index: 95;
+  z-index: 999;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 9px 14px 9px 10px;
+  padding: 10px 16px 10px 10px;
   border-radius: 0 999px 999px 0;
   background: var(--surface);
   color: var(--text);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-left: none;
   box-shadow: var(--shadow-lg);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 800;
   pointer-events: none;
   opacity: 0;

@@ -19,6 +19,7 @@
   const ui = {
     view: 'dashboard',
     viewHistory: [],
+    openMenu: null, // null | 'vocab' | 'grammar' | 'listening' | 'reading'
     authMode: 'signin', // signin | signup
     authBusy: false,
     showCloudSetup: false,
@@ -159,9 +160,27 @@
       btn.classList.toggle('active', btn.dataset.view === ui.view);
     });
 
+    const backTarget = getBackTarget();
+    const shortNames = {
+      dashboard: '總覽', vocab: '單字', grammar: '文法',
+      listening: '聽力', reading: '閱讀', mock: '模考',
+      register: '報名', review: '帳號'
+    };
     const backBtn = document.getElementById('topbar-back-btn');
+    const backLbl = document.getElementById('topbar-back-label');
+    const topLogo = document.getElementById('topbar-logo');
+    const deskBack = document.getElementById('desktop-back-btn');
+    const deskLbl = document.getElementById('desktop-back-label');
     if (backBtn) {
-      backBtn.classList.toggle('hidden', ui.view === 'dashboard' && ui.viewHistory.length === 0);
+      backBtn.classList.toggle('hidden', !backTarget);
+      if (backLbl && backTarget) backLbl.textContent = shortNames[backTarget] || '返回';
+    }
+    if (topLogo) {
+      topLogo.classList.toggle('hidden', !!backTarget);
+    }
+    if (deskBack) {
+      deskBack.classList.toggle('hidden', !backTarget);
+      if (deskLbl && backTarget) deskLbl.textContent = `返回${shortNames[backTarget] || '上一頁'}`;
     }
   }
 
@@ -178,6 +197,7 @@
     speech.stop();
     ui.isPlayingAudio = false;
     ui.speakingLine = -1;
+    ui.openMenu = null;
     ui.view = view;
     updateChrome();
     render();
@@ -254,8 +274,8 @@
       const dy = touch.clientY - startY;
 
       if (!locked) {
-        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
-        if (dx > 12 && dx > Math.abs(dy) * 1.65) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (dx > 10 && dx > Math.abs(dy) * 1.35) {
           locked = 'h';
           if (labelEl) {
             const shortNames = {
@@ -274,12 +294,12 @@
 
       if (locked === 'h') {
         lastDx = Math.max(0, dx);
-        const progress = Math.min(1, lastDx / 92);
+        const progress = Math.min(1, lastDx / 68);
         const shiftPx = -100 + progress * 100;
         indicator.style.transition = 'background 0.14s ease, color 0.14s ease';
-        indicator.style.opacity = String(Math.min(1, progress * 1.15));
+        indicator.style.opacity = String(Math.min(1, progress * 1.2));
         indicator.style.transform = `translate(${shiftPx}%, -50%)`;
-        indicator.classList.toggle('ready', lastDx >= 78);
+        indicator.classList.toggle('ready', lastDx >= 56);
       }
     }, { passive: true });
 
@@ -287,7 +307,7 @@
       if (!active) return;
       active = false;
       const dt = Date.now() - startTime;
-      const shouldGoBack = locked === 'h' && (lastDx >= 78 || (lastDx >= 48 && dt < 260));
+      const shouldGoBack = locked === 'h' && (lastDx >= 56 || (lastDx >= 36 && dt < 320));
       resetIndicator();
       if (shouldGoBack) {
         if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
@@ -463,51 +483,90 @@
     const list = getFilteredVocab();
     if (ui.vocabIndex >= list.length) ui.vocabIndex = 0;
     const vs = store.get().vocabStatus;
+    const modeNames = { flashcard: '閃卡', quiz: '測驗', dictation: '聽寫', list: '總表' };
+    const filterTag = ui.vocabFilter === 'starred' ? ' · 收藏' : ui.vocabFilter === 'unmastered' ? ' · 未精熟' : '';
+    const menuLabel = `${modeNames[ui.vocabMode]} · ${ui.vocabCat}${filterTag} ▾`;
+    const menuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="vocab">${esc(menuLabel)}</button>`;
+
+    const menuSheet = ui.openMenu === 'vocab' ? `
+      <div class="study-menu-backdrop" data-close-menu="1">
+        <div class="study-menu-sheet" data-stop-menu="1">
+          <div class="sheet-head">
+            <span>單字模式與篩選 (${list.length} 字)</span>
+            <button class="btn-ghost btn-sm" type="button" data-close-menu="1">完成</button>
+          </div>
+          <div>
+            <div class="sheet-sec-title">練習模式</div>
+            <div class="filter-bar" style="margin-bottom:0">
+              <button class="chip ${ui.vocabMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">閃卡</button>
+              <button class="chip ${ui.vocabMode === 'quiz' ? 'active' : ''}" data-vmode="quiz">四選一測驗</button>
+              <button class="chip ${ui.vocabMode === 'dictation' ? 'active' : ''}" data-vmode="dictation">聽音拼字</button>
+              <button class="chip ${ui.vocabMode === 'list' ? 'active' : ''}" data-vmode="list">單字總表</button>
+            </div>
+          </div>
+          <div>
+            <div class="sheet-sec-title">狀態篩選</div>
+            <div class="filter-bar" style="margin-bottom:0">
+              <button class="chip ${ui.vocabFilter === 'all' ? 'active' : ''}" data-vfil="all">全部</button>
+              <button class="chip ${ui.vocabFilter === 'unmastered' ? 'active' : ''}" data-vfil="unmastered">未精熟</button>
+              <button class="chip ${ui.vocabFilter === 'starred' ? 'active' : ''}" data-vfil="starred">★ 星號收藏</button>
+            </div>
+          </div>
+          <div>
+            <div class="sheet-sec-title">商務情境主題</div>
+            <div class="filter-bar" style="margin-bottom:0">
+              ${T.VOCAB_CATEGORIES.map((c) => `<button class="chip ${ui.vocabCat === c ? 'active' : ''}" data-vcat="${esc(c)}">${esc(c)}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="sheet-sec-title">關鍵字搜尋</div>
+            <input class="input full-width" id="vocab-search" placeholder="搜尋英文單字或中文..." value="${esc(ui.vocabSearch)}" />
+          </div>
+        </div>
+      </div>
+    ` : '';
 
     let bodyHtml = '';
     if (!list.length) {
-      bodyHtml = `<div class="card" style="text-align:center;padding:40px 20px">
-        <div style="font-size:36px;margin-bottom:8px">🔍</div>
-        <div style="font-weight:800;margin-bottom:6px">目前篩選條件沒有符合的單字</div>
-        <button class="btn-secondary" id="vocab-reset-filter">重設篩選條件</button>
+      bodyHtml = `<div class="card question-card" style="text-align:center;padding:40px 20px">
+        <div style="display:flex;justify-content:flex-start;margin-bottom:20px">${menuBtn}</div>
+        <div style="font-weight:800;font-size:17px;margin-bottom:12px">目前篩選沒有符合的單字</div>
+        <button class="btn-primary" id="vocab-reset-filter">重設篩選</button>
       </div>`;
     } else if (ui.vocabMode === 'flashcard') {
       const item = list[ui.vocabIndex];
       const st = vs[item.id] || { level: 0, starred: false };
-      const lvlMap = ['新詞', '不熟', '普通', '精熟'];
-      const lvlBadge = ['badge', 'badge-danger', 'badge-warning', 'badge-success'][st.level];
 
       bodyHtml = `
         <div class="flashcard-stage">
           <div class="flashcard ${ui.vocabFlipped ? 'flipped' : ''}" id="fc-card">
             <div class="fc-face fc-front">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <div style="display:flex;gap:6px;flex-wrap:wrap">
-                  <span class="badge badge-primary">${esc(item.category)}</span>
-                  <span class="badge ${lvlBadge}">${lvlMap[st.level]}</span>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                ${menuBtn}
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="font-size:12.5px;color:var(--text-muted);font-weight:700">${ui.vocabIndex + 1} / ${list.length}</span>
+                  <button class="icon-btn" style="width:34px;height:34px" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
                 </div>
-                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
               </div>
-              <div>
+              <div style="padding:10px 0">
                 <div class="fc-word">${esc(item.word)}</div>
                 <div class="fc-phonetic">${esc(item.pos)} &nbsp; ${esc(item.ipa)}</div>
                 <div style="text-align:center">
-                  <button class="btn-secondary btn-sm" data-speak="${esc(item.word)}">發音</button>
+                  <button class="btn-secondary btn-sm" data-speak="${esc(item.word)}">▶ 聽發音</button>
                 </div>
               </div>
-              <div style="text-align:center;font-size:12.5px;color:var(--text-muted)">
-                點擊翻面 · ${ui.vocabIndex + 1} / ${list.length}
-              </div>
+              <div style="text-align:center;font-size:12.5px;color:var(--text-muted)">點擊翻面</div>
             </div>
 
             <div class="fc-face fc-back">
-              <div style="display:flex;justify-content:space-between;align-items:center">
-                <span class="badge badge-primary">${esc(item.word)} · ${esc(item.pos)}</span>
-                <button class="icon-btn" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                ${menuBtn}
+                <button class="icon-btn" style="width:34px;height:34px" data-star-vocab="${item.id}" title="收藏">${st.starred ? '★' : '☆'}</button>
               </div>
               <div>
+                <div style="text-align:center;font-size:18px;font-weight:800;color:var(--text-muted)">${esc(item.word)}</div>
                 <div class="fc-meaning">${esc(item.meaning)}</div>
-                <div style="text-align:center;font-size:14px;color:var(--text-muted);margin-bottom:14px">
+                <div style="text-align:center;font-size:14.5px;color:var(--text-muted);margin-bottom:14px">
                   <strong>${esc(item.collocation)}</strong>
                 </div>
                 <div class="fc-example">
@@ -523,16 +582,16 @@
           </div>
         </div>
 
-        <div class="fc-controls">
-          <button class="btn-ghost" id="fc-prev">← 上一字</button>
-          <button class="btn-secondary" id="fc-flip">翻面</button>
-          <button class="btn-ghost" id="fc-next">下一字 →</button>
-        </div>
-
-        <div class="srs-row">
+        <div class="srs-row" style="margin-top:0;margin-bottom:10px">
           <button class="btn-danger" data-srs="1">不熟</button>
           <button class="btn-warning" data-srs="2">普通</button>
           <button class="btn-success" data-srs="3">精熟</button>
+        </div>
+
+        <div class="fc-controls">
+          <button class="btn-ghost btn-sm" id="fc-prev">← 上一字</button>
+          <button class="btn-secondary btn-sm" id="fc-flip">翻面</button>
+          <button class="btn-ghost btn-sm" id="fc-next">下一字 →</button>
         </div>
         <div class="kbd-hint">Space 翻面 · ← / → 換字 · R 發音</div>
       `;
@@ -543,12 +602,12 @@
       bodyHtml = `
         <div class="card question-card">
           <div class="q-meta">
-            <span class="badge badge-primary">${esc(q.target.category)} · ${q.target.level}+</span>
-            <button class="btn-secondary btn-sm" data-speak="${esc(q.target.word)}">聽發音</button>
+            ${menuBtn}
+            <button class="btn-secondary btn-sm" data-speak="${esc(q.target.word)}">▶ 發音</button>
           </div>
-          <div style="text-align:center;margin:12px 0 24px">
-            <div style="font-size:clamp(36px,9.5vw,48px);font-weight:900;line-height:1.12;letter-spacing:-0.02em">${esc(q.target.word)}</div>
-            <div style="color:var(--text-muted);font-size:16px;margin-top:6px">${esc(q.target.pos)} ${esc(q.target.ipa)}</div>
+          <div style="text-align:center;margin:16px 0 26px">
+            <div style="font-size:clamp(40px,11vw,54px);font-weight:900;line-height:1.1;letter-spacing:-0.025em">${esc(q.target.word)}</div>
+            <div style="color:var(--text-muted);font-size:16.5px;margin-top:6px">${esc(q.target.pos)} ${esc(q.target.ipa)}</div>
           </div>
           <div class="options-list">
             ${q.options.map((opt, idx) => {
@@ -566,7 +625,7 @@
           ${done ? `
             <div class="explain-box">
               <div class="explain-title">${q.selected === q.answerIdx ? '答對了' : '正解：' + 'ABCD'[q.answerIdx]}</div>
-              <div style="font-size:16px;font-weight:600">${esc(q.target.example)}</div>
+              <div style="font-size:16.5px;font-weight:600">${esc(q.target.example)}</div>
               <div style="color:var(--text-muted);font-size:13.5px;margin-top:3px">${esc(q.target.exampleZh)}</div>
               <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
                 <button class="btn-primary" id="vq-next">下一題 →</button>
@@ -582,23 +641,23 @@
       bodyHtml = `
         <div class="card question-card">
           <div class="q-meta">
-            <span class="badge badge-primary">${ui.vocabIndex + 1} / ${list.length}</span>
-            <span class="badge">${esc(item.category)}</span>
+            ${menuBtn}
+            <span class="badge">${ui.vocabIndex + 1} / ${list.length}</span>
           </div>
-          <div style="text-align:center;padding:12px 0 20px">
-            <button class="btn-primary" data-speak="${esc(item.word)}" style="font-size:16px;padding:12px 26px">播放發音</button>
-            <div style="margin-top:14px;font-size:21px;font-weight:800">${esc(item.meaning)} <span style="color:var(--text-muted);font-size:15px;font-weight:600">(${esc(item.pos)})</span></div>
-            <div style="font-size:14px;color:var(--text-muted);margin-top:4px">${item.word[0].toUpperCase()} · ${item.word.length} 字母</div>
+          <div style="text-align:center;padding:18px 0 22px">
+            <button class="btn-primary" data-speak="${esc(item.word)}" style="font-size:17px;padding:13px 28px">▶ 播放單字</button>
+            <div style="margin-top:16px;font-size:24px;font-weight:900">${esc(item.meaning)} <span style="color:var(--text-muted);font-size:15px;font-weight:600">(${esc(item.pos)})</span></div>
+            <div style="font-size:14.5px;color:var(--text-muted);margin-top:6px">${item.word[0].toUpperCase()} · ${item.word.length} 字母</div>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <input class="input" id="dictation-input" style="flex:1;min-width:200px;font-size:18px;font-weight:700" placeholder="輸入單字..." value="${esc(ui.dictationInput)}" autocomplete="off" autocapitalize="none" spellcheck="false" />
+            <input class="input" id="dictation-input" style="flex:1;min-width:200px;font-size:19px;font-weight:700" placeholder="輸入英文單字..." value="${esc(ui.dictationInput)}" autocomplete="off" autocapitalize="none" spellcheck="false" />
             <button class="btn-primary" id="dictation-check">檢查</button>
             <button class="btn-ghost" id="dictation-next">下一字 →</button>
           </div>
           ${ui.dictationChecked ? `
             <div class="explain-box" style="border-left-color:${isRight ? 'var(--success)' : 'var(--danger)'}">
               <div class="explain-title">${isRight ? '拼字正確' : '正確：' + esc(item.word)}</div>
-              <div style="font-size:16px;font-weight:600">${esc(item.example)}</div>
+              <div style="font-size:16.5px;font-weight:600">${esc(item.example)}</div>
               <div style="color:var(--text-muted);font-size:13.5px;margin-top:2px">${esc(item.exampleZh)}</div>
             </div>
           ` : ''}
@@ -606,6 +665,10 @@
       `;
     } else {
       bodyHtml = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+          ${menuBtn}
+          <span class="badge">${list.length} 字</span>
+        </div>
         <div class="vocab-list-grid">
           ${list.map((item) => {
             const st = vs[item.id] || { level: 0, starred: false };
@@ -613,7 +676,7 @@
               <div class="vocab-mini">
                 <div style="display:flex;justify-content:space-between;align-items:center">
                   <div>
-                    <strong style="font-size:20px">${esc(item.word)}</strong>
+                    <strong style="font-size:21px">${esc(item.word)}</strong>
                     <span style="font-size:13px;color:var(--text-muted);margin-left:4px">${esc(item.pos)}</span>
                   </div>
                   <div style="display:flex;gap:4px">
@@ -621,12 +684,8 @@
                     <button class="icon-btn" style="width:30px;height:30px" data-star-vocab="${item.id}">${st.starred ? '★' : '☆'}</button>
                   </div>
                 </div>
-                <div style="color:var(--primary);font-weight:700;font-size:15.5px">${esc(item.meaning)}</div>
-                <div style="font-size:13.5px;color:var(--text-muted)">${esc(item.example)}</div>
-                <div style="display:flex;gap:6px;margin-top:auto;padding-top:4px">
-                  <span class="badge">${esc(item.category)}</span>
-                  ${st.level === 3 ? '<span class="badge badge-success">精熟</span>' : ''}
-                </div>
+                <div style="color:var(--primary);font-weight:700;font-size:16px">${esc(item.meaning)}</div>
+                <div style="font-size:14px;color:var(--text-muted)">${esc(item.example)}</div>
               </div>
             `;
           }).join('')}
@@ -634,30 +693,7 @@
       `;
     }
 
-    return `
-      <div class="page-head compact-mobile">
-        <h1 class="page-title">核心單字</h1>
-        <input class="input" id="vocab-search" placeholder="搜尋單字或中文..." value="${esc(ui.vocabSearch)}" style="width:200px" />
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn ${ui.vocabMode === 'flashcard' ? 'active' : ''}" data-vmode="flashcard">閃卡</button>
-        <button class="tab-btn ${ui.vocabMode === 'quiz' ? 'active' : ''}" data-vmode="quiz">測驗</button>
-        <button class="tab-btn ${ui.vocabMode === 'dictation' ? 'active' : ''}" data-vmode="dictation">聽寫</button>
-        <button class="tab-btn ${ui.vocabMode === 'list' ? 'active' : ''}" data-vmode="list">總表 (${list.length})</button>
-      </div>
-
-      <div class="filter-bar">
-        ${T.VOCAB_CATEGORIES.map((c) => `<button class="chip ${ui.vocabCat === c ? 'active' : ''}" data-vcat="${esc(c)}">${esc(c)}</button>`).join('')}
-        <span style="margin-left:auto;display:flex;gap:6px">
-          <button class="chip ${ui.vocabFilter === 'all' ? 'active' : ''}" data-vfil="all">全部</button>
-          <button class="chip ${ui.vocabFilter === 'unmastered' ? 'active' : ''}" data-vfil="unmastered">未精熟</button>
-          <button class="chip ${ui.vocabFilter === 'starred' ? 'active' : ''}" data-vfil="starred">★ 收藏</button>
-        </span>
-      </div>
-
-      ${bodyHtml}
-    `;
+    return `${bodyHtml}${menuSheet}`;
   }
 
   // ---------- 3. GRAMMAR VIEW (Part 5 & Part 6) ----------
@@ -667,6 +703,43 @@
   }
 
   function renderGrammar() {
+    const gLabel = ui.grammarPart === 'part5'
+      ? `Part 5 · ${ui.grammarTopic} ▾`
+      : `Part 6 · 第 ${ui.p6Index + 1} 篇 ▾`;
+    const gMenuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="grammar">${esc(gLabel)}</button>`;
+    const gMenuSheet = ui.openMenu === 'grammar' ? `
+      <div class="study-menu-backdrop" data-close-menu="1">
+        <div class="study-menu-sheet" data-stop-menu="1">
+          <div class="sheet-head">
+            <span>文法題型與考點</span>
+            <button class="btn-ghost btn-sm" type="button" data-close-menu="1">完成</button>
+          </div>
+          <div>
+            <div class="sheet-sec-title">題型</div>
+            <div class="filter-bar" style="margin-bottom:0">
+              <button class="chip ${ui.grammarPart === 'part5' ? 'active' : ''}" data-gpart="part5">Part 5 單句 (${T.GRAMMAR_PART5.length})</button>
+              <button class="chip ${ui.grammarPart === 'part6' ? 'active' : ''}" data-gpart="part6">Part 6 短文 (${T.GRAMMAR_PART6.length})</button>
+            </div>
+          </div>
+          ${ui.grammarPart === 'part5' ? `
+            <div>
+              <div class="sheet-sec-title">高頻考點</div>
+              <div class="filter-bar" style="margin-bottom:0">
+                ${T.GRAMMAR_TOPICS.map((tp) => `<button class="chip ${ui.grammarTopic === tp ? 'active' : ''}" data-gtopic="${esc(tp)}">${esc(tp)}</button>`).join('')}
+              </div>
+            </div>
+          ` : `
+            <div>
+              <div class="sheet-sec-title">選擇文章</div>
+              <div class="filter-bar" style="margin-bottom:0">
+                ${T.GRAMMAR_PART6.map((item, idx) => `<button class="chip ${ui.p6Index === idx ? 'active' : ''}" data-p6-idx="${idx}">第 ${idx + 1} 篇：${esc(item.title)}</button>`).join('')}
+              </div>
+            </div>
+          `}
+        </div>
+      </div>
+    ` : '';
+
     if (ui.grammarPart === 'part5') {
       const list = getFilteredP5();
       if (ui.p5Index >= list.length) ui.p5Index = 0;
@@ -678,26 +751,13 @@
       );
 
       return `
-        <div class="page-head compact-mobile">
-          <h1 class="page-title">文法填空</h1>
-        </div>
-
-        <div class="tabs">
-          <button class="tab-btn active" data-gpart="part5">Part 5 (${T.GRAMMAR_PART5.length})</button>
-          <button class="tab-btn" data-gpart="part6">Part 6 (${T.GRAMMAR_PART6.length})</button>
-        </div>
-
-        <div class="filter-bar">
-          ${T.GRAMMAR_TOPICS.map((tp) => `<button class="chip ${ui.grammarTopic === tp ? 'active' : ''}" data-gtopic="${esc(tp)}">${esc(tp)}</button>`).join('')}
-        </div>
-
         <div class="card question-card">
           <div class="q-meta">
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span class="badge badge-primary">${ui.p5Index + 1} / ${list.length}</span>
-              <span class="badge badge-accent">${esc(q.topic)}</span>
+            ${gMenuBtn}
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="font-size:12.5px;color:var(--text-muted);font-weight:700">${ui.p5Index + 1} / ${list.length}</span>
+              <button class="btn-ghost btn-sm" data-speak="${esc(q.stem.replace('_______', q.options[q.answer]))}">聽句</button>
             </div>
-            <button class="btn-ghost btn-sm" data-speak="${esc(q.stem.replace('_______', q.options[q.answer]))}">聽句</button>
           </div>
 
           <p class="q-stem">${stemHtml}</p>
@@ -719,11 +779,11 @@
           ${answered ? `
             <div class="explain-box">
               <div class="explain-title">
-                ${ui.p5Selected === q.answer ? '✅ 答對了！' : '❌ 答錯了（已自動加入錯題本）'}
+                ${ui.p5Selected === q.answer ? '答對了' : '答錯（已收入錯題本）'}
                 <span class="badge badge-primary">${esc(q.rule)}</span>
               </div>
               <div style="margin-bottom:6px">${esc(q.explanation)}</div>
-              <div style="color:var(--text-muted);font-size:13.5px"><strong>中文翻譯：</strong>${esc(q.translation)}</div>
+              <div style="color:var(--text-muted);font-size:13.5px">${esc(q.translation)}</div>
             </div>
           ` : ''}
 
@@ -732,29 +792,20 @@
             <button class="btn-primary" id="p5-next">下一題 →</button>
           </div>
         </div>
+        ${gMenuSheet}
       `;
     }
 
     // Part 6
     const p6 = T.GRAMMAR_PART6[ui.p6Index];
     return `
-      <div class="page-head compact-mobile">
-        <h1 class="page-title">文法填空</h1>
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn" data-gpart="part5">Part 5 (${T.GRAMMAR_PART5.length})</button>
-        <button class="tab-btn active" data-gpart="part6">Part 6 (${T.GRAMMAR_PART6.length})</button>
-      </div>
-
-      <div class="filter-bar">
-        ${T.GRAMMAR_PART6.map((item, idx) => `<button class="chip ${ui.p6Index === idx ? 'active' : ''}" data-p6-idx="${idx}">第 ${idx + 1} 篇</button>`).join('')}
-      </div>
-
       <div class="reading-layout">
         <div class="doc-card">
           <div class="doc-header">
-            <div class="doc-type">${esc(p6.docType)}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+              ${gMenuBtn}
+              <span class="doc-type">${esc(p6.docType)}</span>
+            </div>
             <div class="doc-title">${esc(p6.title)}</div>
             <div class="doc-meta-grid">
               ${Object.entries(p6.meta).map(([k, v]) => `<span class="doc-meta-key">${esc(k)}:</span><span>${esc(v)}</span>`).join('')}
@@ -773,7 +824,7 @@
             const picked = ui.p6Answers[qi];
             return `
               <div class="card card-compact">
-                <div style="font-weight:800;margin-bottom:10px">空格 [${q.blank}] 選擇最適合的答案</div>
+                <div class="q-stem-sm">空格 [${q.blank}]</div>
                 <div class="options-list">
                   ${q.options.map((opt, oi) => {
                     let cls = '';
@@ -795,43 +846,85 @@
           }).join('')}
           <div style="display:flex;gap:10px">
             ${!ui.p6Submitted
-              ? `<button class="btn-primary full-width" id="p6-submit">對答案與看詳解</button>`
-              : `<button class="btn-secondary full-width" id="p6-reset">重新作答本篇</button>`}
+              ? `<button class="btn-primary full-width" id="p6-submit">對答案</button>`
+              : `<button class="btn-secondary full-width" id="p6-reset">重新作答</button>`}
           </div>
         </div>
       </div>
+      ${gMenuSheet}
     `;
   }
 
   // ---------- 4. LISTENING VIEW (Part 1-4) ----------
   function renderAudioControls(itemAccent, playLabel) {
-    const settings = store.get().settings;
     return `
-      <div class="audio-panel">
-        <div class="audio-row">
-          <button class="btn-primary" id="listen-play">${ui.isPlayingAudio ? '停止' : '▶ ' + playLabel}</button>
+      <div class="audio-focus-box">
+        <div class="audio-play-row">
+          <button class="btn-primary" id="listen-play" style="padding:11px 24px;font-size:16px">${ui.isPlayingAudio ? '⏹ 停止' : '▶ ' + playLabel}</button>
           <div class="wave-bars ${ui.isPlayingAudio ? 'playing' : ''}" aria-hidden="true">
             <span></span><span></span><span></span><span></span>
           </div>
-          <select class="select" id="accent-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="口音">
-            <option value="AUTO" ${settings.accent === 'AUTO' ? 'selected' : ''}>自動 (${itemAccent})</option>
-            <option value="US" ${settings.accent === 'US' ? 'selected' : ''}>US</option>
-            <option value="UK" ${settings.accent === 'UK' ? 'selected' : ''}>UK</option>
-            <option value="AU" ${settings.accent === 'AU' ? 'selected' : ''}>AU</option>
-            <option value="CA" ${settings.accent === 'CA' ? 'selected' : ''}>CA</option>
-          </select>
-          <select class="select" id="rate-select" style="min-height:36px;padding:4px 10px;font-size:13px" title="語速">
-            ${[0.8, 0.9, 1.0, 1.15, 1.25].map((r) => `<option value="${r}" ${Number(settings.speechRate) === r ? 'selected' : ''}>${r}x</option>`).join('')}
-          </select>
-          <button class="btn-ghost btn-sm" id="test-sound-btn" title="測試聲音">測音</button>
-          <button class="btn-ghost btn-sm" id="toggle-script" style="margin-left:auto">${ui.showScript ? '隱藏稿' : '看聽力稿'}</button>
+          <button class="btn-ghost btn-sm" id="toggle-script">${ui.showScript ? '隱藏稿' : '聽力稿'}</button>
         </div>
-        ${!speech.isSupported() ? '<div style="margin-top:6px;font-size:12.5px;color:var(--danger)">此瀏覽器不支援語音朗讀，請點「看聽力稿」練習。</div>' : ''}
+        ${!speech.isSupported() ? '<div style="font-size:12.5px;color:var(--danger)">此瀏覽器不支援語音朗讀，請點「聽力稿」練習。</div>' : ''}
       </div>
     `;
   }
 
   function renderListening() {
+    const settings = store.get().settings;
+    const partNames = { part1: 'Part 1', part2: 'Part 2', part3: 'Part 3', part4: 'Part 4' };
+    const lLabel = `${partNames[ui.listenPart]} · ${settings.accent === 'AUTO' ? '多口音' : settings.accent} · ${settings.speechRate}x ▾`;
+    const lMenuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="listening">${esc(lLabel)}</button>`;
+    const lMenuSheet = ui.openMenu === 'listening' ? `
+      <div class="study-menu-backdrop" data-close-menu="1">
+        <div class="study-menu-sheet" data-stop-menu="1">
+          <div class="sheet-head">
+            <span>聽力題型與語音設定</span>
+            <button class="btn-ghost btn-sm" type="button" data-close-menu="1">完成</button>
+          </div>
+          <div>
+            <div class="sheet-sec-title">聽力題型</div>
+            <div class="filter-bar" style="margin-bottom:0">
+              <button class="chip ${ui.listenPart === 'part1' ? 'active' : ''}" data-lpart="part1">Part 1 照片 (${T.LISTENING_PART1.length})</button>
+              <button class="chip ${ui.listenPart === 'part2' ? 'active' : ''}" data-lpart="part2">Part 2 應答 (${T.LISTENING_PART2.length})</button>
+              <button class="chip ${ui.listenPart === 'part3' ? 'active' : ''}" data-lpart="part3">Part 3 對話 (${T.LISTENING_PART3.length})</button>
+              <button class="chip ${ui.listenPart === 'part4' ? 'active' : ''}" data-lpart="part4">Part 4 獨白 (${T.LISTENING_PART4.length})</button>
+            </div>
+          </div>
+          ${(ui.listenPart === 'part3' || ui.listenPart === 'part4') ? `
+            <div>
+              <div class="sheet-sec-title">選擇題組</div>
+              <div class="filter-bar" style="margin-bottom:0">
+                ${(ui.listenPart === 'part3' ? T.LISTENING_PART3 : T.LISTENING_PART4).map((it, i) => `
+                  <button class="chip ${(ui.listenPart === 'part3' ? ui.l3Index : ui.l4Index) === i ? 'active' : ''}" data-l34-idx="${i}">${esc(it.title)}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+          <div class="grid-2" style="gap:10px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:var(--text-muted)">
+              口音
+              <select class="select" id="accent-select">
+                <option value="AUTO" ${settings.accent === 'AUTO' ? 'selected' : ''}>自動多口音</option>
+                <option value="US" ${settings.accent === 'US' ? 'selected' : ''}>美式 US</option>
+                <option value="UK" ${settings.accent === 'UK' ? 'selected' : ''}>英式 UK</option>
+                <option value="AU" ${settings.accent === 'AU' ? 'selected' : ''}>澳式 AU</option>
+                <option value="CA" ${settings.accent === 'CA' ? 'selected' : ''}>加式 CA</option>
+              </select>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:800;color:var(--text-muted)">
+              語速
+              <select class="select" id="rate-select">
+                ${[0.8, 0.9, 1.0, 1.15, 1.25].map((r) => `<option value="${r}" ${Number(settings.speechRate) === r ? 'selected' : ''}>${r}x</option>`).join('')}
+              </select>
+            </label>
+          </div>
+          <button class="btn-secondary btn-sm" id="test-sound-btn">測試手機聲音</button>
+        </div>
+      </div>
+    ` : '';
+
     let body = '';
 
     if (ui.listenPart === 'part1') {
@@ -843,11 +936,11 @@
       body = `
         <div class="card question-card">
           <div class="q-meta">
-            <span class="badge badge-primary">Part 1 照片描述 · 第 ${ui.l1Index + 1} / ${list.length} 題</span>
-            <span class="badge">預設口音：${accentLabel(item.accent)}</span>
+            ${lMenuBtn}
+            <span style="font-size:12.5px;color:var(--text-muted);font-weight:700">${ui.l1Index + 1} / ${list.length}</span>
           </div>
           <div class="scene-frame">${T.SCENES[item.scene] || ''}</div>
-          ${renderAudioControls(item.accent, '播放 A–D 選項音檔')}
+          ${renderAudioControls(item.accent, '播放 A–D')}
           <div class="options-list">
             ${item.options.map((opt, idx) => {
               let cls = '';
@@ -858,15 +951,15 @@
               return `<button class="option-btn ${cls}" data-l1-opt="${idx}" ${answered ? 'disabled' : ''}>
                 <span class="opt-key">${'ABCD'[idx]}</span>
                 <div>
-                  <div>${reveal ? esc(opt) : `點擊收聽並選出符合圖片的敘述 (${'ABCD'[idx]})`}</div>
-                  ${reveal ? `<div style="font-size:13px;color:var(--text-muted);font-weight:500">${esc(item.optionsZh[idx])}</div>` : ''}
+                  <div>${reveal ? esc(opt) : `選項 (${'ABCD'[idx]})`}</div>
+                  ${reveal ? `<div style="font-size:13.5px;color:var(--text-muted);font-weight:500">${esc(item.optionsZh[idx])}</div>` : ''}
                 </div>
               </button>`;
             }).join('')}
           </div>
           ${answered ? `
             <div class="explain-box">
-              <div class="explain-title">${ui.l1Selected === item.answer ? '✅ 答對了！' : '❌ 正解是 (' + 'ABCD'[item.answer] + ')'}</div>
+              <div class="explain-title">${ui.l1Selected === item.answer ? '答對了' : '正解：(' + 'ABCD'[item.answer] + ')'}</div>
               <div>${esc(item.explanation)}</div>
             </div>
           ` : ''}
@@ -885,17 +978,16 @@
       body = `
         <div class="card question-card">
           <div class="q-meta">
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
-              <span class="badge badge-primary">Part 2 應答問題 · 第 ${ui.l2Index + 1} / ${list.length} 題</span>
-              <span class="badge badge-warning">考點：${esc(item.tag)}</span>
+            ${lMenuBtn}
+            <span style="font-size:12.5px;color:var(--text-muted);font-weight:700">${ui.l2Index + 1} / ${list.length}</span>
+          </div>
+          ${renderAudioControls(item.accent, '播放題目與回應')}
+          ${reveal ? `
+            <div style="padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:14px">
+              <div style="font-weight:800;font-size:19.5px;line-height:1.5">${esc(item.question)}</div>
+              <div style="font-size:14px;color:var(--text-muted);margin-top:4px">${esc(item.questionZh)}</div>
             </div>
-            <span class="badge">口音：${accentLabel(item.accent)}</span>
-          </div>
-          ${renderAudioControls(item.accent, '盲聽題目與 A–C 回應')}
-          <div style="padding:14px 16px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:14px">
-            <div style="font-weight:800;font-size:19px;line-height:1.5">${reveal ? esc(item.question) : '按上方播放鍵開始盲聽'}</div>
-            ${reveal ? `<div style="font-size:14px;color:var(--text-muted);margin-top:4px">${esc(item.questionZh)}</div>` : ''}
-          </div>
+          ` : ''}
           <div class="options-list">
             ${item.options.map((opt, idx) => {
               let cls = '';
@@ -907,14 +999,14 @@
                 <span class="opt-key">${'ABC'[idx]}</span>
                 <div>
                   <div>${reveal ? esc(opt) : `選項 (${'ABC'[idx]})`}</div>
-                  ${reveal ? `<div style="font-size:13px;color:var(--text-muted);font-weight:500">${esc(item.optionsZh[idx])}</div>` : ''}
+                  ${reveal ? `<div style="font-size:13.5px;color:var(--text-muted);font-weight:500">${esc(item.optionsZh[idx])}</div>` : ''}
                 </div>
               </button>`;
             }).join('')}
           </div>
           ${answered ? `
             <div class="explain-box">
-              <div class="explain-title">${ui.l2Selected === item.answer ? '✅ 識破陷阱，答對了！' : '❌ 正解是 (' + 'ABC'[item.answer] + ')'}</div>
+              <div class="explain-title">${ui.l2Selected === item.answer ? '答對了' : '正解：(' + 'ABC'[item.answer] + ')'}</div>
               <div>${esc(item.explanation)}</div>
             </div>
           ` : ''}
@@ -933,16 +1025,12 @@
       const submitted = isP3 ? ui.l3Submitted : ui.l4Submitted;
 
       body = `
-        <div class="filter-bar">
-          ${list.map((it, i) => `<button class="chip ${idx === i ? 'active' : ''}" data-l34-idx="${i}">${esc(it.title)}</button>`).join('')}
-        </div>
-
         <div class="card" style="margin-bottom:16px">
           <div class="q-meta">
-            <span class="badge badge-primary">${isP3 ? 'Part 3 簡短對話' : 'Part 4 簡短獨白'}</span>
-            <span class="badge">預設口音：${accentLabel(item.accent)}</span>
+            ${lMenuBtn}
+            <span style="font-size:12.5px;color:var(--text-muted);font-weight:700">${idx + 1} / ${list.length}</span>
           </div>
-          ${renderAudioControls(item.accent, isP3 ? '播放完整雙人對話' : '播放完整獨白廣播')}
+          ${renderAudioControls(item.accent, isP3 ? '播放對話' : '播放獨白')}
           ${ui.showScript || submitted ? `
             <div class="transcript-box">
               ${item.lines.map((ln, li) => `
@@ -983,36 +1071,24 @@
 
           <div style="display:flex;gap:10px">
             ${!submitted
-              ? `<button class="btn-primary full-width" id="l34-submit">提交答案並展開聽力稿</button>`
-              : `<button class="btn-secondary full-width" id="l34-reset">重新練習本組</button>`}
+              ? `<button class="btn-primary full-width" id="l34-submit">對答案</button>`
+              : `<button class="btn-secondary full-width" id="l34-reset">重新練習</button>`}
           </div>
         </div>
       `;
     }
 
-    return `
-      <div class="page-head compact-mobile">
-        <h1 class="page-title">多口音聽力</h1>
-      </div>
-
-      <div class="tabs">
-        <button class="tab-btn ${ui.listenPart === 'part1' ? 'active' : ''}" data-lpart="part1">Part 1 (${T.LISTENING_PART1.length})</button>
-        <button class="tab-btn ${ui.listenPart === 'part2' ? 'active' : ''}" data-lpart="part2">Part 2 (${T.LISTENING_PART2.length})</button>
-        <button class="tab-btn ${ui.listenPart === 'part3' ? 'active' : ''}" data-lpart="part3">Part 3 (${T.LISTENING_PART3.length})</button>
-        <button class="tab-btn ${ui.listenPart === 'part4' ? 'active' : ''}" data-lpart="part4">Part 4 (${T.LISTENING_PART4.length})</button>
-      </div>
-
-      ${body}
-    `;
+    return `${body}${lMenuSheet}`;
   }
 
   // ---------- 5. READING VIEW (Part 7) ----------
-  function renderDocument(doc) {
+  function renderDocument(doc, topPillHtml) {
+    const pill = typeof topPillHtml === 'string' ? topPillHtml : '';
     if (doc.type === 'CHAT') {
       return `
         <div class="doc-card">
           <div class="doc-header">
-            <div class="doc-type">💬 INSTANT MESSAGE THREAD</div>
+            ${pill ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">${pill}<span class="doc-type">CHAT</span></div>` : '<div class="doc-type">CHAT</div>'}
             <div class="doc-title">${esc(doc.title)}</div>
           </div>
           <div class="doc-body">
@@ -1029,7 +1105,7 @@
     return `
       <div class="doc-card">
         <div class="doc-header">
-          <div class="doc-type">${esc(doc.type)}</div>
+          ${pill ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">${pill}<span class="doc-type">${esc(doc.type)}</span></div>` : `<div class="doc-type">${esc(doc.type)}</div>`}
           <div class="doc-title">${esc(doc.title)}</div>
           ${doc.meta ? `<div class="doc-meta-grid">${Object.entries(doc.meta).map(([k, v]) => `<span class="doc-meta-key">${esc(k)}:</span><span>${esc(v)}</span>`).join('')}</div>` : ''}
         </div>
@@ -1042,19 +1118,25 @@
 
   function renderReading() {
     const item = T.READING_PART7[ui.rIndex];
+    const rMenuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="reading">Part 7 · 第 ${ui.rIndex + 1} 組 ▾</button>`;
+    const rMenuSheet = ui.openMenu === 'reading' ? `
+      <div class="study-menu-backdrop" data-close-menu="1">
+        <div class="study-menu-sheet" data-stop-menu="1">
+          <div class="sheet-head">
+            <span>選擇閱讀文章組</span>
+            <button class="btn-ghost btn-sm" type="button" data-close-menu="1">完成</button>
+          </div>
+          <div class="filter-bar" style="margin-bottom:0">
+            ${T.READING_PART7.map((r, i) => `<button class="chip ${ui.rIndex === i ? 'active' : ''}" data-r-idx="${i}">第 ${i + 1} 組：${esc(r.title)}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    ` : '';
+
     return `
-      <div class="page-head compact-mobile">
-        <h1 class="page-title">閱讀理解 Part 7</h1>
-      </div>
-
-      <div class="filter-bar">
-        ${T.READING_PART7.map((r, i) => `<button class="chip ${ui.rIndex === i ? 'active' : ''}" data-r-idx="${i}">第 ${i + 1} 組</button>`).join('')}
-      </div>
-
       <div class="reading-layout">
         <div style="display:flex;flex-direction:column;gap:16px">
-          <div><span class="badge badge-primary">${esc(item.badge)}</span></div>
-          ${item.documents.map(renderDocument).join('')}
+          ${item.documents.map((doc, di) => renderDocument(doc, di === 0 ? rMenuBtn : '')).join('')}
         </div>
 
         <div style="display:flex;flex-direction:column;gap:14px">
@@ -1084,11 +1166,12 @@
           }).join('')}
           <div style="display:flex;gap:10px">
             ${!ui.rSubmitted
-              ? `<button class="btn-primary full-width" id="r-submit">對答案與看詳解</button>`
-              : `<button class="btn-secondary full-width" id="r-reset">重新練習本組</button>`}
+              ? `<button class="btn-primary full-width" id="r-submit">對答案</button>`
+              : `<button class="btn-secondary full-width" id="r-reset">重新練習</button>`}
           </div>
         </div>
       </div>
+      ${rMenuSheet}
     `;
   }
 
@@ -1624,7 +1707,22 @@
       const t = e.target;
 
       // Navigation & Back button
-      if (t.closest('#topbar-back-btn')) { goBack(false); return; }
+      if (t.closest('#topbar-back-btn') || t.closest('#desktop-back-btn')) { goBack(false); return; }
+
+      // Version D in-card dropdown sheet controls
+      const togMenu = t.closest('[data-toggle-menu]');
+      if (togMenu) {
+        e.stopPropagation();
+        const key = togMenu.dataset.toggleMenu;
+        ui.openMenu = ui.openMenu === key ? null : key;
+        render();
+        return;
+      }
+      if (t.closest('[data-close-menu]') && (!t.closest('[data-stop-menu]') || t.tagName === 'BUTTON')) {
+        ui.openMenu = null;
+        render();
+        return;
+      }
 
       const navBtn = t.closest('[data-view]');
       if (navBtn) { navigate(navBtn.dataset.view); return; }
@@ -2230,9 +2328,17 @@
       cloud.pullProgress().then(() => { applyTheme(); render(); }).catch(() => {});
     }
 
-    // Register Service Worker when served over HTTP(S)
+    // Register Service Worker when served over HTTP(S) with auto-update refresh
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        reg.update().catch(() => {});
+      }).catch(() => {});
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
