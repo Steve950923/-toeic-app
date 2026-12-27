@@ -219,18 +219,35 @@
     return true;
   }
 
+  const TAB_ORDER = ['dashboard', 'vocab', 'grammar', 'listening', 'reading', 'mock', 'review'];
+
+  function getNextView() {
+    const idx = TAB_ORDER.indexOf(ui.view);
+    if (idx === -1) return 'review';
+    return TAB_ORDER[(idx + 1) % TAB_ORDER.length];
+  }
+
   function bindSwipeBack() {
-    const indicator = document.getElementById('swipe-back-indicator');
-    const labelEl = document.getElementById('swipe-back-label');
-    if (!indicator) return;
+    const backInd = document.getElementById('swipe-back-indicator');
+    const backLbl = document.getElementById('swipe-back-label');
+    const nextInd = document.getElementById('swipe-next-indicator');
+    const nextLbl = document.getElementById('swipe-next-label');
+    if (!backInd || !nextInd) return;
+
+    const shortNames = {
+      dashboard: '總覽', vocab: '單字', grammar: '文法',
+      listening: '聽力', reading: '閱讀', mock: '模考',
+      register: '報名', review: '帳號'
+    };
 
     let active = false;
-    let locked = null; // 'h' | 'v'
+    let locked = null; // 'right' | 'left' | 'v'
     let startX = 0;
     let startY = 0;
     let startTime = 0;
-    let lastDx = 0;
-    let targetView = null;
+    let lastDist = 0;
+    let backTarget = null;
+    let nextTarget = null;
 
     function isInsideScrollableOrInput(el) {
       let node = el;
@@ -246,25 +263,31 @@
       return false;
     }
 
-    function resetIndicator() {
-      indicator.style.transition = 'transform 0.22s ease, opacity 0.22s ease, background 0.14s ease, color 0.14s ease';
-      indicator.style.opacity = '0';
-      indicator.style.transform = 'translate(-110%, -50%)';
-      indicator.classList.remove('ready');
+    function resetIndicators() {
+      backInd.style.transition = 'transform 0.22s ease, opacity 0.22s ease, background 0.14s ease, color 0.14s ease';
+      backInd.style.opacity = '0';
+      backInd.style.transform = 'translate(-110%, -50%)';
+      backInd.classList.remove('ready');
+
+      nextInd.style.transition = 'transform 0.22s ease, opacity 0.22s ease, background 0.14s ease, color 0.14s ease';
+      nextInd.style.opacity = '0';
+      nextInd.style.transform = 'translate(110%, -50%)';
+      nextInd.classList.remove('ready');
     }
 
     document.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
-      targetView = getBackTarget();
-      if (!targetView) return;
+      if (ui.openMenu) return;
       if (isInsideScrollableOrInput(e.target)) return;
+      backTarget = getBackTarget();
+      nextTarget = getNextView();
       const touch = e.touches[0];
       active = true;
       locked = null;
       startX = touch.clientX;
       startY = touch.clientY;
       startTime = Date.now();
-      lastDx = 0;
+      lastDist = 0;
     }, { passive: true });
 
     document.addEventListener('touchmove', (e) => {
@@ -275,15 +298,17 @@
 
       if (!locked) {
         if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (dx > 10 && dx > Math.abs(dy) * 1.35) {
-          locked = 'h';
-          if (labelEl) {
-            const shortNames = {
-              dashboard: '總覽', vocab: '單字', grammar: '文法',
-              listening: '聽力', reading: '閱讀', mock: '模考',
-              register: '報名', review: '帳號'
-            };
-            labelEl.textContent = `返回${shortNames[targetView] || '上頁'}`;
+        if (Math.abs(dx) > Math.abs(dy) * 1.35) {
+          if (dx > 0 && backTarget) {
+            locked = 'right';
+            if (backLbl) backLbl.textContent = `返回${shortNames[backTarget] || '上頁'}`;
+          } else if (dx < 0 && nextTarget) {
+            locked = 'left';
+            if (nextLbl) nextLbl.textContent = `${shortNames[nextTarget] || '下一頁'}`;
+          } else {
+            locked = 'v';
+            active = false;
+            return;
           }
         } else {
           locked = 'v';
@@ -292,14 +317,22 @@
         }
       }
 
-      if (locked === 'h') {
-        lastDx = Math.max(0, dx);
-        const progress = Math.min(1, lastDx / 68);
+      if (locked === 'right') {
+        lastDist = Math.max(0, dx);
+        const progress = Math.min(1, lastDist / 68);
         const shiftPx = -100 + progress * 100;
-        indicator.style.transition = 'background 0.14s ease, color 0.14s ease';
-        indicator.style.opacity = String(Math.min(1, progress * 1.2));
-        indicator.style.transform = `translate(${shiftPx}%, -50%)`;
-        indicator.classList.toggle('ready', lastDx >= 56);
+        backInd.style.transition = 'background 0.14s ease, color 0.14s ease';
+        backInd.style.opacity = String(Math.min(1, progress * 1.2));
+        backInd.style.transform = `translate(${shiftPx}%, -50%)`;
+        backInd.classList.toggle('ready', lastDist >= 56);
+      } else if (locked === 'left') {
+        lastDist = Math.max(0, -dx);
+        const progress = Math.min(1, lastDist / 68);
+        const shiftPx = 100 - progress * 100;
+        nextInd.style.transition = 'background 0.14s ease, color 0.14s ease';
+        nextInd.style.opacity = String(Math.min(1, progress * 1.2));
+        nextInd.style.transform = `translate(${shiftPx}%, -50%)`;
+        nextInd.classList.toggle('ready', lastDist >= 56);
       }
     }, { passive: true });
 
@@ -307,21 +340,23 @@
       if (!active) return;
       active = false;
       const dt = Date.now() - startTime;
-      const shouldGoBack = locked === 'h' && (lastDx >= 56 || (lastDx >= 36 && dt < 320));
-      resetIndicator();
-      if (shouldGoBack) {
+      const triggered = (locked === 'right' || locked === 'left') && (lastDist >= 56 || (lastDist >= 36 && dt < 320));
+      const dir = locked;
+      resetIndicators();
+      if (triggered) {
         if (navigator.vibrate) try { navigator.vibrate(10); } catch (e) {}
-        goBack(false);
+        if (dir === 'right') goBack(false);
+        else if (dir === 'left' && nextTarget) navigate(nextTarget);
       }
       locked = null;
-      lastDx = 0;
+      lastDist = 0;
     }, { passive: true });
 
     document.addEventListener('touchcancel', () => {
-      if (active) resetIndicator();
+      if (active) resetIndicators();
       active = false;
       locked = null;
-      lastDx = 0;
+      lastDist = 0;
     }, { passive: true });
   }
 
