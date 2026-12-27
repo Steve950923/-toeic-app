@@ -98,16 +98,29 @@
     return map[code] || code;
   }
 
+  const SVG_ICONS = {
+    sun: '<svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>',
+    moon: '<svg class="ui-ic" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    cards: '<svg class="ui-ic" viewBox="0 0 24 24"><rect x="4" y="5" width="13" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/></svg>',
+    pen: '<svg class="ui-ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    headphones: '<svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></svg>',
+    doc: '<svg class="ui-ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+    timer: '<svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg>',
+    bookmark: '<svg class="ui-ic" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'
+  };
+
   function applyTheme() {
     const theme = store.get().settings.theme;
     document.documentElement.setAttribute('data-theme', theme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#131c31' : '#ffffff');
-    const icon = theme === 'dark' ? '☀️' : '🌙';
+    if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#06080d' : '#f7f8fa');
+    const iconSvg = theme === 'dark' ? SVG_ICONS.sun : SVG_ICONS.moon;
     const dIcon = document.getElementById('theme-icon-desktop');
+    const dLabel = document.getElementById('theme-label-desktop');
     const mBtn = document.getElementById('theme-toggle-mobile');
-    if (dIcon) dIcon.textContent = icon;
-    if (mBtn) mBtn.textContent = icon;
+    if (dIcon) dIcon.innerHTML = iconSvg;
+    if (dLabel) dLabel.textContent = theme === 'dark' ? '切換淺色模式' : '切換深色模式';
+    if (mBtn) mBtn.innerHTML = iconSvg;
   }
 
   function updateChrome() {
@@ -178,10 +191,13 @@
 
     return `
       <section class="hero-banner">
-        <div>
-          <div class="hero-kicker">🎯 目標 ${s.settings.targetScore} 分 · 考試日期 ${esc(s.settings.examDate)}</div>
-          <h1 class="hero-title">1/31 多益衝刺特訓基地</h1>
-          <p class="hero-sub">手機、平板、電腦全平台同步節奏：每天完成 ${prog.goal} 題，穩健邁向金色證書！</p>
+        <div class="hero-main">
+          <img class="hero-crest" src="icons/icon-192.png?v=8" alt="Husky Crest" />
+          <div>
+            <div class="hero-kicker">TARGET ${s.settings.targetScore}+ · ${esc(s.settings.examDate)}</div>
+            <h1 class="hero-title">1/31 多益衝刺特訓基地</h1>
+            <p class="hero-sub">每日目標 ${prog.goal} 題，維持專注節奏穩健邁向金色證書。</p>
+          </div>
         </div>
         <div class="countdown-box">
           <div class="cd-unit">
@@ -190,7 +206,7 @@
           </div>
           <div class="cd-unit">
             <div class="cd-num">${s.streak}</div>
-            <div class="cd-lbl">連續天數 🔥</div>
+            <div class="cd-lbl">連續天數</div>
           </div>
         </div>
       </section>
@@ -216,39 +232,39 @@
         <div class="card stat-card">
           <div class="stat-label">待清錯題本</div>
           <div class="stat-value" style="color:${mistakeCount ? 'var(--danger)' : 'var(--success)'}">${mistakeCount}</div>
-          <div class="stat-sub">${mistakeCount ? '點擊下方立即消滅弱點' : '太棒了，目前零積壓！'}</div>
+          <div class="stat-sub">${mistakeCount ? '點擊下方立即消滅弱點' : '目前零積壓，保持節奏'}</div>
         </div>
       </div>
 
-      <h2 style="margin:6px 0 12px;font-size:18px;font-weight:800">快速開始今日訓練</h2>
+      <h2 style="margin:6px 0 12px;font-size:17px;font-weight:800;letter-spacing:-0.01em">快速開始今日訓練</h2>
       <div class="grid-3" style="margin-bottom:22px">
         <div class="card quick-action-card" data-jump="vocab">
-          <div class="qa-top"><div class="qa-icon">📚</div><span class="badge badge-primary">120 核心詞</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">120 核心詞</span></div>
           <div style="font-weight:800;font-size:16px">單字閃卡 &amp; 聽辨測驗</div>
           <div style="font-size:13px;color:var(--text-muted)">8 大商務情境、美英澳發音、間隔複習與聽音拼字模式。</div>
         </div>
         <div class="card quick-action-card" data-jump="grammar">
-          <div class="qa-top"><div class="qa-icon">✍️</div><span class="badge badge-accent">Part 5–6</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.pen}</div><span class="badge badge-accent">Part 5–6</span></div>
           <div style="font-weight:800;font-size:16px">高頻文法填空衝刺</div>
           <div style="font-size:13px;color:var(--text-muted)">詞性、時態、連接詞/介系詞、倒裝句與商業書信克漏字。</div>
         </div>
         <div class="card quick-action-card" data-jump="listening">
-          <div class="qa-top"><div class="qa-icon">🎧</div><span class="badge badge-warning">多國口音</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.headphones}</div><span class="badge badge-warning">多國口音</span></div>
           <div style="font-weight:800;font-size:16px">聽力 Part 1–4 實戰</div>
           <div style="font-size:13px;color:var(--text-muted)">圖片情境、Part 2 陷阱拆解、雙人對話與廣播獨白，支援調速與盲聽。</div>
         </div>
         <div class="card quick-action-card" data-jump="reading">
-          <div class="qa-top"><div class="qa-icon">📄</div><span class="badge badge-success">Part 7</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.doc}</div><span class="badge badge-success">Part 7</span></div>
           <div style="font-weight:800;font-size:16px">商務閱讀與雙篇比對</div>
           <div style="font-size:13px;color:var(--text-muted)">擬真電郵、Slack 群組對話、政策公告與訂單跨篇對照題。</div>
         </div>
         <div class="card quick-action-card" data-jump="mock">
-          <div class="qa-top"><div class="qa-icon">⏱️</div><span class="badge badge-primary">15 分鐘</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.timer}</div><span class="badge badge-primary">15 分鐘</span></div>
           <div style="font-weight:800;font-size:16px">計時模擬小測驗</div>
-          <div style="font-size:13px;color:var(--text-muted)">聽讀混合抽題、倒數計時施壓、即時換算多益 990 預估落點！</div>
+          <div style="font-size:13px;color:var(--text-muted)">聽讀混合抽題、倒數計時施壓、即時換算多益 990 預估落點。</div>
         </div>
         <div class="card quick-action-card" data-jump="review">
-          <div class="qa-top"><div class="qa-icon">🔖</div><span class="badge ${mistakeCount ? 'badge-danger' : 'badge-success'}">${mistakeCount} 錯題</span></div>
+          <div class="qa-top"><div class="qa-icon">${SVG_ICONS.bookmark}</div><span class="badge ${mistakeCount ? 'badge-danger' : 'badge-success'}">${mistakeCount} 錯題</span></div>
           <div style="font-weight:800;font-size:16px">錯題本 &amp; 跨裝置備份</div>
           <div style="font-size:13px;color:var(--text-muted)">複習所有答錯題目與星號單字，並支援進度匯出到手機/平板/電腦。</div>
         </div>
@@ -256,13 +272,13 @@
 
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-          <h2 style="margin:0;font-size:17px;font-weight:800">📅 1/31 考前 5 週衝刺藍圖</h2>
+          <h2 style="margin:0;font-size:17px;font-weight:800">1/31 考前 5 週衝刺藍圖</h2>
           <span class="badge badge-primary">目前建議階段：倒數第 ${Math.min(5, weeksLeft)} 週</span>
         </div>
         <div class="plan-list">
           ${sprintPlan.map((p) => `
             <div class="plan-row ${Math.min(5, weeksLeft) === p.w ? 'current-week' : ''}">
-              <span class="badge ${Math.min(5, weeksLeft) === p.w ? 'badge-primary' : ''}">${Math.min(5, weeksLeft) === p.w ? '▶ 本週重點' : '規劃'}</span>
+              <span class="badge ${Math.min(5, weeksLeft) === p.w ? 'badge-primary' : ''}">${Math.min(5, weeksLeft) === p.w ? '本週重點' : '規劃'}</span>
               <div>
                 <div style="font-weight:800;font-size:14.5px">${p.title}</div>
                 <div style="font-size:13.5px;color:var(--text-muted)">${p.desc}</div>

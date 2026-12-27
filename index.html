@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#f7f8fa" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -11,17 +11,30 @@
   <meta name="description" content="跨裝置多益衝刺複習 App：單字、文法、多口音聽力、Part 7 閱讀、計時模考與錯題本。" />
   <title>TOEIC 1/31 衝刺特訓 — 多益全科複習 App</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=7" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=7" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=7" />
-  <link rel="stylesheet" href="css/styles.css?v=7" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=8" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=8" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=8" />
+  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <script>
+    (function () {
+      try {
+        var raw = localStorage.getItem('toeic_sprint_app_v1');
+        var t = raw ? (JSON.parse(raw).settings || {}).theme : 'light';
+        if (t === 'dark') {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#06080d');
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
-  <!-- Minimalist White Husky Puck Launch Splash Screen -->
+  <!-- Obsidian & Pearl Husky Launch Splash Screen -->
   <div id="splash-screen" class="splash-screen" role="presentation">
     <div class="splash-card">
       <div class="splash-avatar-wrap">
-        <img class="splash-avatar" src="icons/icon-512.png?v=7" alt="Husky TOEIC Logo" width="152" height="152" />
+        <img class="splash-avatar" src="icons/icon-512.png?v=8" alt="Husky TOEIC Logo" width="144" height="144" />
       </div>
       <div class="splash-title">TOEIC 1/31 衝刺</div>
       <div class="splash-sub" id="splash-sub">啟動專屬多益特訓基地…</div>
@@ -35,7 +48,7 @@
     <!-- Desktop / Tablet Sidebar -->
     <aside class="sidebar" aria-label="主導覽選單">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true"><img src="icons/icon-192.png?v=7" alt="" /></div>
+        <div class="brand-logo" aria-hidden="true"><img src="icons/icon-192.png?v=8" alt="" /></div>
         <div class="brand-text">
           <div class="brand-title">TOEIC 衝刺</div>
           <div class="brand-sub" id="sidebar-countdown">距離 1/31 剩 -- 天</div>
@@ -44,25 +57,32 @@
 
       <nav class="sidebar-nav" id="sidebar-nav">
         <button class="nav-item active" data-view="dashboard">
-          <span class="nav-icon">📊</span><span class="nav-label">衝刺總覽</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+          <span class="nav-label">衝刺總覽</span>
         </button>
         <button class="nav-item" data-view="vocab">
-          <span class="nav-icon">📚</span><span class="nav-label">核心單字</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><rect x="4" y="5" width="13" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/></svg></span>
+          <span class="nav-label">核心單字</span>
         </button>
         <button class="nav-item" data-view="grammar">
-          <span class="nav-icon">✍️</span><span class="nav-label">文法 Part 5-6</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <span class="nav-label">文法 Part 5-6</span>
         </button>
         <button class="nav-item" data-view="listening">
-          <span class="nav-icon">🎧</span><span class="nav-label">聽力 Part 1-4</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></svg></span>
+          <span class="nav-label">聽力 Part 1-4</span>
         </button>
         <button class="nav-item" data-view="reading">
-          <span class="nav-icon">📄</span><span class="nav-label">閱讀 Part 7</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
+          <span class="nav-label">閱讀 Part 7</span>
         </button>
         <button class="nav-item" data-view="mock">
-          <span class="nav-icon">⏱️</span><span class="nav-label">計時模考</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></span>
+          <span class="nav-label">計時模考</span>
         </button>
         <button class="nav-item" data-view="review">
-          <span class="nav-icon">🔖</span><span class="nav-label">錯題本 &amp; 設定</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
+          <span class="nav-label">錯題本 &amp; 設定</span>
           <span class="nav-badge hidden" id="sidebar-mistake-badge">0</span>
         </button>
       </nav>
@@ -78,7 +98,7 @@
           </div>
         </div>
         <button class="btn-ghost btn-sm full-width" id="theme-toggle-desktop" title="切換深色/淺色模式">
-          <span id="theme-icon-desktop">🌙</span> 切換主題
+          <span id="theme-icon-desktop" class="inline-ic"></span> <span id="theme-label-desktop">切換深色模式</span>
         </button>
       </div>
     </aside>
@@ -88,16 +108,20 @@
       <!-- Top Mobile / Compact Header -->
       <header class="topbar">
         <div class="topbar-left">
-          <span class="topbar-logo"><img src="icons/icon-192.png?v=7" alt="" /></span>
+          <span class="topbar-logo"><img src="icons/icon-192.png?v=8" alt="" /></span>
           <div>
             <div class="topbar-title" id="topbar-title">TOEIC 1/31 衝刺</div>
             <div class="topbar-sub" id="topbar-countdown">距離考試剩 -- 天</div>
           </div>
         </div>
         <div class="topbar-actions">
-          <button class="icon-btn" id="install-pwa-btn" style="display:none" title="安裝到主畫面">📲</button>
-          <button class="icon-btn" id="theme-toggle-mobile" title="切換深色/淺色模式">🌙</button>
-          <button class="icon-btn" data-jump="review" title="錯題本與設定">⚙️</button>
+          <button class="icon-btn" id="install-pwa-btn" style="display:none" title="安裝到主畫面" aria-label="安裝到主畫面">
+            <svg class="ui-ic" viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M5 20h14"/></svg>
+          </button>
+          <button class="icon-btn" id="theme-toggle-mobile" title="切換深色/淺色模式" aria-label="切換深色或淺色模式"></button>
+          <button class="icon-btn" data-jump="review" title="錯題本與設定" aria-label="錯題本與設定">
+            <svg class="ui-ic" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2"/></svg>
+          </button>
         </div>
       </header>
 
@@ -108,22 +132,28 @@
     <!-- Mobile Bottom Navigation -->
     <nav class="bottom-nav" id="bottom-nav" aria-label="行動版導覽列">
       <button class="bnav-item active" data-view="dashboard">
-        <span class="bnav-icon">📊</span><span class="bnav-label">總覽</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>
+        <span class="bnav-label">總覽</span>
       </button>
       <button class="bnav-item" data-view="vocab">
-        <span class="bnav-icon">📚</span><span class="bnav-label">單字</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><rect x="4" y="5" width="13" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v13"/></svg></span>
+        <span class="bnav-label">單字</span>
       </button>
       <button class="bnav-item" data-view="grammar">
-        <span class="bnav-icon">✍️</span><span class="bnav-label">文法</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+        <span class="bnav-label">文法</span>
       </button>
       <button class="bnav-item" data-view="listening">
-        <span class="bnav-icon">🎧</span><span class="bnav-label">聽力</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></svg></span>
+        <span class="bnav-label">聽力</span>
       </button>
       <button class="bnav-item" data-view="reading">
-        <span class="bnav-icon">📄</span><span class="bnav-label">閱讀</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg></span>
+        <span class="bnav-label">閱讀</span>
       </button>
       <button class="bnav-item" data-view="mock">
-        <span class="bnav-icon">⏱️</span><span class="bnav-label">模考</span>
+        <span class="bnav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></span>
+        <span class="bnav-label">模考</span>
       </button>
     </nav>
   </div>
@@ -138,7 +168,7 @@
   <script src="js/data-listening.js"></script>
   <script src="js/data-reading.js"></script>
   <script src="js/store.js"></script>
-  <script src="js/speech.js?v=7"></script>
-  <script src="js/app.js?v=7"></script>
+  <script src="js/speech.js?v=8"></script>
+  <script src="js/app.js?v=8"></script>
 </body>
 </html>

@@ -1,25 +1,25 @@
-const CACHE_NAME = 'toeic-sprint-v7';
+const CACHE_NAME = 'toeic-sprint-v8';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/styles.css?v=7',
+  './css/styles.css?v=8',
   './icons/icon-512.png',
-  './icons/icon-512.png?v=7',
+  './icons/icon-512.png?v=8',
   './icons/icon-192.png',
-  './icons/icon-192.png?v=7',
+  './icons/icon-192.png?v=8',
   './icons/apple-touch-icon.png',
-  './icons/apple-touch-icon.png?v=7',
+  './icons/apple-touch-icon.png?v=8',
   './icons/favicon-64.png',
-  './icons/favicon-64.png?v=7',
+  './icons/favicon-64.png?v=8',
   './js/data-vocab.js',
   './js/data-grammar.js',
   './js/scenes.js',
   './js/data-listening.js',
   './js/data-reading.js',
   './js/store.js',
-  './js/speech.js?v=7',
-  './js/app.js?v=7'
+  './js/speech.js?v=8',
+  './js/app.js?v=8'
 ];
 
 self.addEventListener('install', (event) => {
