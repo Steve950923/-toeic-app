@@ -1,0 +1,19 @@
+{
+  "name": "TOEIC 1/31 衝刺特訓",
+  "short_name": "TOEIC衝刺",
+  "description": "跨裝置多益考前衝刺複習 App：單字閃卡、文法 Part 5-6、多口音聽力 Part 1-4、Part 7 閱讀與計時模考。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#ffffff",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
