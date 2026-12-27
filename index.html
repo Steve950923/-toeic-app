@@ -11,10 +11,10 @@
   <meta name="description" content="跨裝置多益衝刺複習 App：單字、文法、多口音聽力、Part 7 閱讀、計時模考與錯題本。" />
   <title>TOEIC 1/31 衝刺特訓 — 多益全科複習 App</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=8" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=8" />
-  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=8" />
-  <link rel="stylesheet" href="css/styles.css?v=8" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=9" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=9" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=9" />
   <script>
     (function () {
       try {
@@ -80,9 +80,13 @@
           <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></span>
           <span class="nav-label">計時模考</span>
         </button>
+        <button class="nav-item" data-view="register">
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span>
+          <span class="nav-label">線上報名快捷</span>
+        </button>
         <button class="nav-item" data-view="review">
-          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></span>
-          <span class="nav-label">錯題本 &amp; 設定</span>
+          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+          <span class="nav-label">帳號、同步 &amp; 錯題</span>
           <span class="nav-badge hidden" id="sidebar-mistake-badge">0</span>
         </button>
       </nav>
@@ -167,8 +171,9 @@
   <script src="js/scenes.js"></script>
   <script src="js/data-listening.js"></script>
   <script src="js/data-reading.js"></script>
-  <script src="js/store.js"></script>
-  <script src="js/speech.js?v=8"></script>
-  <script src="js/app.js?v=8"></script>
+  <script src="js/store.js?v=9"></script>
+  <script src="js/cloud.js?v=9"></script>
+  <script src="js/speech.js?v=9"></script>
+  <script src="js/app.js?v=9"></script>
 </body>
 </html>

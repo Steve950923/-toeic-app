@@ -2,6 +2,7 @@
   const T = window.TOEIC;
   const store = T.store;
   const speech = T.speech;
+  const cloud = T.cloud;
 
   const VIEW_TITLES = {
     dashboard: 'TOEIC 1/31 衝刺總覽',
@@ -10,12 +11,16 @@
     listening: '多口音聽力 Part 1–4',
     reading: '商業閱讀 Part 7',
     mock: '計時模擬小考',
-    review: '錯題本 & 跨裝置設定'
+    register: '多益線上報名快捷助手',
+    review: '帳號、同步 & 錯題設定'
   };
 
   // UI Session State (ephemeral)
   const ui = {
     view: 'dashboard',
+    authMode: 'signin', // signin | signup
+    authBusy: false,
+    showCloudSetup: false,
     // Vocab
     vocabMode: 'flashcard', // flashcard | quiz | dictation | list
     vocabCat: '全部',
@@ -167,6 +172,7 @@
   // ---------- 1. DASHBOARD VIEW ----------
   function renderDashboard() {
     const s = store.get();
+    const c = cloud.getSummary();
     const days = store.getDaysRemaining();
     const weeksLeft = Math.max(1, Math.ceil(days / 7));
     const prog = store.getTodayProgress();
@@ -197,6 +203,10 @@
             <div class="hero-kicker">TARGET ${s.settings.targetScore}+ · ${esc(s.settings.examDate)}</div>
             <h1 class="hero-title">1/31 多益衝刺特訓基地</h1>
             <p class="hero-sub">每日目標 ${prog.goal} 題，維持專注節奏穩健邁向金色證書。</p>
+            <div class="hero-actions">
+              <button class="hero-btn-light" data-jump="register">多益線上報名快捷 →</button>
+              <button class="hero-btn-ghost" data-jump="review">${c.user ? `已登入：${esc(s.settings.profileName || c.user.email)}` : '帳號登入 / 跨裝置同步'}</button>
+            </div>
           </div>
         </div>
         <div class="countdown-box">
@@ -1188,24 +1198,240 @@
     `;
   }
 
-  // ---------- 7. REVIEW & SETTINGS VIEW ----------
-  function renderReview() {
+  // ---------- 6B. TOEIC ONLINE REGISTRATION SHORTCUT & AUTOFILL HELPER ----------
+  function renderRegister() {
     const s = store.get();
-    const mistakes = Object.values(s.mistakes).sort((a, b) => b.addedAt - a.addedAt);
-    const starredWords = T.VOCAB.filter((v) => s.vocabStatus[v.id] && s.vocabStatus[v.id].starred);
+    const c = cloud.getSummary();
+    const reg = s.regProfile || {};
+    const autoEmail = reg.email || (c.user && c.user.email) || '';
+    const autoName = reg.zhName || s.settings.profileName || '';
+    const cities = ['台北市', '新北市', '基隆市', '桃園市', '新竹市', '苗栗縣', '台中市', '彰化縣', '南投縣', '雲林縣', '嘉義市', '台南市', '高雄市', '屏東縣', '宜蘭縣', '花蓮縣', '台東縣', '澎湖縣', '金門縣'];
 
     return `
       <div class="page-head">
         <div>
-          <h1 class="page-title">🔖 錯題本 &amp; 跨裝置設定</h1>
-          <p class="page-desc">集中消滅考前弱點，並支援 JSON 進度匯出/匯入，手機平板電腦無縫銜接</p>
+          <h1 class="page-title">多益線上報名快捷助手</h1>
+          <p class="page-desc">一鍵前往台灣多益官方報名網站，並自動帶入 App 已知場次與個人資料，點一下即可複製貼上</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+          <div>
+            <div style="font-weight:800;font-size:17px">台灣多益官方報名直達捷徑</div>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">目標場次已自動帶入：<strong>${esc(s.settings.examDate)}</strong>（目標 ${s.settings.targetScore} 分）</div>
+          </div>
+          <span class="badge badge-primary">官方認證網域</span>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px">
+          <a class="btn-primary" href="https://www.examservice.com.tw/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+            前往多益線上報名（測驗服務專區）↗
+          </a>
+          <a class="btn-secondary" href="https://www.toeic.com.tw/" target="_blank" rel="noopener noreferrer" style="text-decoration:none">
+            查詢最新場次與簡章（TOEIC 官網）↗
+          </a>
+        </div>
+        <div style="margin-top:12px;font-size:12.5px;color:var(--text-muted);line-height:1.55">
+          安全說明：受瀏覽器跨站安全政策限制，App 無法直接寫入多益官網表單。上方已自動帶入你的目標日期與帳號資料，填好下方常用資料後點欄位右側「複製」即可秒貼到官網。
         </div>
       </div>
 
       <div class="grid-2" style="margin-bottom:18px">
         <div class="card">
-          <h2 style="margin:0 0 12px;font-size:17px">⚙️ 考試目標與偏好設定</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
+            <h2 style="margin:0;font-size:16.5px">已帶入的報名常用資料</h2>
+            <span class="badge">僅存本機・不上傳雲端</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:11px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              報考場次日期（自動帶入 App 設定）
+              <div class="copy-row">
+                <input type="text" class="input" id="reg-exam-date" value="${esc(s.settings.examDate)}" readonly />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-exam-date">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              中文姓名
+              <div class="copy-row">
+                <input type="text" class="input" id="reg-zh-name" value="${esc(autoName)}" placeholder="例：王小明" />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-zh-name">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              護照英文姓名（需與護照一致，用於多益證書）
+              <div class="copy-row">
+                <input type="text" class="input" id="reg-en-name" value="${esc(reg.enName || '')}" placeholder="例：WANG, XIAO-MING" />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-en-name">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              聯絡 Email（已登入會自動帶入）
+              <div class="copy-row">
+                <input type="email" class="input" id="reg-email" value="${esc(autoEmail)}" placeholder="you@example.com" />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-email">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              手機號碼
+              <div class="copy-row">
+                <input type="tel" class="input" id="reg-phone" value="${esc(reg.phone || '')}" placeholder="09xx-xxx-xxx" />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-phone">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              偏好考區
+              <div class="copy-row">
+                <select class="select" id="reg-city">
+                  ${cities.map((ct) => `<option value="${ct}" ${(reg.city || '台北市') === ct ? 'selected' : ''}>${ct}</option>`).join('')}
+                </select>
+                <button class="btn-ghost btn-sm" data-copy-input="reg-city">複製</button>
+              </div>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              成績單寄送地址
+              <div class="copy-row">
+                <input type="text" class="input" id="reg-address" value="${esc(reg.address || '')}" placeholder="縣市鄉鎮市區路街號樓" />
+                <button class="btn-ghost btn-sm" data-copy-input="reg-address">複製</button>
+              </div>
+            </label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+              <button class="btn-primary" id="save-reg-profile">儲存報名資料</button>
+              <button class="btn-secondary" id="copy-all-reg">一鍵複製全部摘要</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:16.5px">報名前必備檢核清單</h2>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:16px">
+            <label class="checklist-item">
+              <input type="checkbox" style="margin-top:3px" />
+              <span><strong>2 吋證件照電子檔</strong>：近 6 個月正面半身彩色白底 JPG，建議 531×709 px 以上、不可過度修圖。</span>
+            </label>
+            <label class="checklist-item">
+              <input type="checkbox" style="margin-top:3px" />
+              <span><strong>有效證件</strong>：本國籍需備妥中華民國國民身分證正本（或效期內護照）。</span>
+            </label>
+            <label class="checklist-item">
+              <input type="checkbox" style="margin-top:3px" />
+              <span><strong>確認報名截止日與繳費</strong>：測驗服務專區線上報名完成後須於期限內完成繳費才算報名成功。</span>
+            </label>
+            <label class="checklist-item">
+              <input type="checkbox" style="margin-top:3px" />
+              <span><strong>核對英文拼音</strong>：證書上的英文姓名需與護照一致，避免日後申請學校或公司受阻。</span>
+            </label>
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:13px;color:var(--text-muted)">
+            小提醒：敏感個資（如身分證字號）建議直接於多益官方網站輸入，不需保存在本 App 中，最安全放心。
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ---------- 7. ACCOUNT, SYNC, REVIEW & SETTINGS VIEW ----------
+  function renderReview() {
+    const s = store.get();
+    const c = cloud.getSummary();
+    const mistakes = Object.values(s.mistakes).sort((a, b) => b.addedAt - a.addedAt);
+    const starredWords = T.VOCAB.filter((v) => s.vocabStatus[v.id] && s.vocabStatus[v.id].starred);
+    const lastSyncText = c.syncStatus.lastSyncedAt
+      ? new Date(c.syncStatus.lastSyncedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      : '尚未同步';
+
+    return `
+      <div class="page-head">
+        <div>
+          <h1 class="page-title">帳號、同步 &amp; 錯題設定</h1>
+          <p class="page-desc">建立雲端帳號跨裝置自動同步、一鍵分享給朋友，並集中消滅錯題</p>
+        </div>
+      </div>
+
+      <!-- Cloud Account & Multi-Device Auto Sync -->
+      <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
+          <div>
+            <h2 style="margin:0;font-size:17px">雲端帳號與跨裝置自動同步</h2>
+            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">你和朋友都能各自建帳號，登入後手機、平板、電腦進度自動同步</div>
+          </div>
+          <span class="badge ${c.user ? 'badge-success' : c.configured ? 'badge-primary' : ''}">
+            ${c.user ? '已登入雲端同步' : c.configured ? '雲端已就緒' : '尚未連接雲端伺服器'}
+          </span>
+        </div>
+
+        ${c.user ? `
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);margin-bottom:12px">
+            <div>
+              <div style="font-weight:800;font-size:15.5px">${esc(s.settings.profileName || (c.user.user_metadata && c.user.user_metadata.display_name) || '已登入使用者')}</div>
+              <div style="font-size:13px;color:var(--text-muted)">${esc(c.user.email || '')}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px">
+                同步狀態：${esc(c.syncStatus.message || '自動同步已開啟')} · 最後同步：${lastSyncText}
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <button class="btn-secondary btn-sm" id="cloud-pull-btn">從雲端拉取</button>
+              <button class="btn-primary btn-sm" id="cloud-push-btn">立即上傳同步</button>
+              <button class="btn-danger btn-sm" id="cloud-signout-btn">登出</button>
+            </div>
+          </div>
+        ` : `
+          <div class="tabs" style="margin-bottom:12px">
+            <button class="tab-btn ${ui.authMode === 'signin' ? 'active' : ''}" data-auth-mode="signin">登入帳號</button>
+            <button class="tab-btn ${ui.authMode === 'signup' ? 'active' : ''}" data-auth-mode="signup">建立新帳號</button>
+          </div>
+          <div class="grid-2" style="gap:10px;margin-bottom:10px">
+            ${ui.authMode === 'signup' ? `
+              <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+                使用者暱稱
+                <input type="text" class="input" id="auth-name" value="${esc(s.settings.profileName || '')}" placeholder="例：Steve 或 朋友名字" />
+              </label>
+            ` : ''}
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              Email 信箱
+              <input type="email" class="input" id="auth-email" value="${esc((s.regProfile && s.regProfile.email) || '')}" placeholder="you@example.com" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700">
+              密碼（至少 6 碼）
+              <input type="password" class="input" id="auth-password" placeholder="••••••••" />
+            </label>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+            <button class="btn-primary" id="auth-submit-btn" ${ui.authBusy ? 'disabled' : ''}>
+              ${ui.authBusy ? '處理中…' : ui.authMode === 'signup' ? '註冊並開啟自動同步' : '登入並同步進度'}
+            </button>
+            ${!c.embedded ? `<button class="btn-ghost btn-sm" id="toggle-cloud-setup">${ui.showCloudSetup || !c.configured ? '收合雲端設定' : '雲端伺服器設定'}</button>` : ''}
+          </div>
+        `}
+
+        ${(!c.embedded && (ui.showCloudSetup || !c.configured)) ? `
+          <div style="margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border)">
+            <div style="font-weight:800;font-size:14px;margin-bottom:6px">連接免費 Supabase 雲端資料庫（只需設一次）</div>
+            <div style="font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:10px">
+              1. 到 <strong>supabase.com</strong> 免費建立專案 → 在 SQL Editor 貼上下方 SQL 按 Run。<br/>
+              2. 到 Project Settings → API 複製 <strong>Project URL</strong> 與 <strong>anon public key</strong> 貼在下方（或把這兩個值貼給 AI 寫進程式碼，你跟朋友就完全不用手動填！）。
+            </div>
+            <div class="grid-2" style="gap:10px;margin-bottom:10px">
+              <input type="url" class="input" id="sb-url" value="${esc(c.configUrl || '')}" placeholder="https://xxxx.supabase.co" />
+              <input type="text" class="input" id="sb-key" placeholder="貼上 Supabase anon public key" />
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+              <button class="btn-primary btn-sm" id="save-cloud-cfg">儲存雲端連線</button>
+              <button class="btn-secondary btn-sm" id="copy-sql-btn">複製建表 SQL</button>
+              ${c.configured ? '<button class="btn-ghost btn-sm" id="clear-cloud-cfg">清除連線設定</button>' : ''}
+            </div>
+            <pre class="sql-box">${esc(cloud.SQL_SCHEMA)}</pre>
+          </div>
+        ` : ''}
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px">
+        <div class="card">
+          <h2 style="margin:0 0 12px;font-size:17px">考試目標與個人設定</h2>
           <div style="display:flex;flex-direction:column;gap:12px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
+              暱稱（會自動帶入帳號與報名助手）
+              <input type="text" class="input" id="set-name" value="${esc(s.settings.profileName || '')}" placeholder="例：Steve" />
+            </label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700">
               考試日期
               <input type="date" class="input" id="set-date" value="${esc(s.settings.examDate)}" />
@@ -1225,15 +1451,17 @@
         </div>
 
         <div class="card">
-          <h2 style="margin:0 0 12px;font-size:17px">📱 跨裝置學習進度備份 / 同步</h2>
+          <h2 style="margin:0 0 12px;font-size:17px">免後台快速同步 &amp; 分享給朋友</h2>
           <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 12px">
-            本 App 離線儲存於瀏覽器。若要在手機、平板、電腦之間轉移紀錄，可一鍵匯出 JSON 備份檔，或直接複製/貼上備份碼！
+            即使還沒連接雲端資料庫，也能用「一鍵同步連結」把目前進度傳到另一台手機／電腦，或直接把 App 分享給朋友獨立使用！
           </p>
           <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
-            <button class="btn-secondary btn-sm" id="export-file">⬇️ 下載備份檔 (.json)</button>
-            <button class="btn-secondary btn-sm" id="copy-sync">📋 複製備份文字</button>
+            <button class="btn-primary btn-sm" id="copy-sync-link">複製一鍵同步連結</button>
+            <button class="btn-secondary btn-sm" id="share-app-btn">分享 App 給朋友</button>
+            <button class="btn-ghost btn-sm" id="export-file">下載備份檔 (.json)</button>
+            <button class="btn-ghost btn-sm" id="copy-sync">複製備份文字</button>
             <label class="btn-ghost btn-sm" style="cursor:pointer">
-              ⬆️ 匯入備份檔
+              匯入備份檔
               <input type="file" id="import-file" accept=".json" style="display:none" />
             </label>
           </div>
@@ -1246,7 +1474,7 @@
       </div>
 
       <div class="card" style="margin-bottom:18px">
-        <h2 style="margin:0 0 12px;font-size:17px">❌ 錯題本 (${mistakes.length} 題)</h2>
+        <h2 style="margin:0 0 12px;font-size:17px">錯題本 (${mistakes.length} 題)</h2>
         ${!mistakes.length
           ? '<div style="color:var(--text-muted);font-size:14px">目前沒有積壓錯題，練習文法、聽力、閱讀或模考時答錯的題目會自動收錄在這裡。</div>'
           : `<div style="display:flex;flex-direction:column;gap:12px">
@@ -1356,6 +1584,7 @@
       case 'listening': container.innerHTML = renderListening(); break;
       case 'reading': container.innerHTML = renderReading(); break;
       case 'mock': container.innerHTML = renderMock(); break;
+      case 'register': container.innerHTML = renderRegister(); break;
       case 'review': container.innerHTML = renderReview(); break;
     }
     updateChrome();
@@ -1670,15 +1899,133 @@
       const mJump = t.closest('[data-mock-jump]');
       if (mJump) { speech.stop(); ui.isPlayingAudio = false; ui.mockIndex = Number(mJump.dataset.mockJump); render(); return; }
 
-      // Review & Settings controls
+      // Review, Account, Cloud Sync & Registration controls
+      const copyInp = t.closest('[data-copy-input]');
+      if (copyInp) {
+        const el = document.getElementById(copyInp.dataset.copyInput);
+        const val = el ? String(el.value || '').trim() : '';
+        if (!val) { toast('該欄位目前是空的'); return; }
+        if (navigator.clipboard) navigator.clipboard.writeText(val).then(() => toast('已複製：' + val));
+        return;
+      }
+      if (t.closest('#save-reg-profile')) {
+        const zhName = (document.getElementById('reg-zh-name') || {}).value || '';
+        const enName = (document.getElementById('reg-en-name') || {}).value || '';
+        const email = (document.getElementById('reg-email') || {}).value || '';
+        const phone = (document.getElementById('reg-phone') || {}).value || '';
+        const city = (document.getElementById('reg-city') || {}).value || '台北市';
+        const address = (document.getElementById('reg-address') || {}).value || '';
+        store.updateRegProfile({ zhName: zhName.trim(), enName: enName.trim().toUpperCase(), email: email.trim(), phone: phone.trim(), city, address: address.trim() });
+        if (zhName.trim() && !store.get().settings.profileName) {
+          store.updateSettings({ profileName: zhName.trim() });
+        }
+        toast('報名資料已安全儲存於本機');
+        render();
+        return;
+      }
+      if (t.closest('#copy-all-reg')) {
+        const s = store.get();
+        const r = s.regProfile || {};
+        const lines = [
+          `目標場次：${s.settings.examDate}`,
+          `中文姓名：${(document.getElementById('reg-zh-name') || {}).value || r.zhName || ''}`,
+          `護照英文名：${(document.getElementById('reg-en-name') || {}).value || r.enName || ''}`,
+          `Email：${(document.getElementById('reg-email') || {}).value || r.email || ''}`,
+          `手機：${(document.getElementById('reg-phone') || {}).value || r.phone || ''}`,
+          `偏好考區：${(document.getElementById('reg-city') || {}).value || r.city || ''}`,
+          `寄送地址：${(document.getElementById('reg-address') || {}).value || r.address || ''}`
+        ].join('\n');
+        if (navigator.clipboard) navigator.clipboard.writeText(lines).then(() => toast('已複製全部報名資料摘要'));
+        return;
+      }
+
+      const authTab = t.closest('[data-auth-mode]');
+      if (authTab) { ui.authMode = authTab.dataset.authMode; render(); return; }
+      if (t.closest('#toggle-cloud-setup')) { ui.showCloudSetup = !ui.showCloudSetup; render(); return; }
+      if (t.closest('#copy-sql-btn')) {
+        if (navigator.clipboard) navigator.clipboard.writeText(cloud.SQL_SCHEMA).then(() => toast('已複製 Supabase 建表 SQL'));
+        return;
+      }
+      if (t.closest('#save-cloud-cfg')) {
+        try {
+          const url = (document.getElementById('sb-url') || {}).value;
+          const key = (document.getElementById('sb-key') || {}).value;
+          cloud.saveConfig(url, key);
+          ui.showCloudSetup = false;
+          toast('雲端資料庫連線已儲存！現在可以註冊或登入了');
+          render();
+        } catch (err) {
+          toast(err.message || '設定格式有誤');
+        }
+        return;
+      }
+      if (t.closest('#clear-cloud-cfg')) {
+        cloud.clearConfig();
+        toast('已清除雲端連線設定');
+        render();
+        return;
+      }
+      if (t.closest('#auth-submit-btn')) {
+        const email = ((document.getElementById('auth-email') || {}).value || '').trim();
+        const pass = (document.getElementById('auth-password') || {}).value || '';
+        const name = ((document.getElementById('auth-name') || {}).value || '').trim();
+        ui.authBusy = true;
+        render();
+        const op = ui.authMode === 'signup' ? cloud.signUp(email, pass, name) : cloud.signIn(email, pass);
+        op.then((res) => {
+          ui.authBusy = false;
+          applyTheme();
+          if (res && res.needsEmailConfirm) {
+            toast('註冊成功！請到信箱點擊驗證連結後再回來登入');
+          } else {
+            toast(ui.authMode === 'signup' ? '帳號建立完成並已同步至雲端！' : '登入成功，已同步你的雲端進度！');
+          }
+          render();
+        }).catch((err) => {
+          ui.authBusy = false;
+          toast(err.message || '登入／註冊失敗');
+          render();
+        });
+        return;
+      }
+      if (t.closest('#cloud-pull-btn')) {
+        cloud.pullProgress().then(() => { applyTheme(); toast('已從雲端更新最新進度'); render(); }).catch((e) => toast(e.message));
+        return;
+      }
+      if (t.closest('#cloud-push-btn')) {
+        cloud.pushProgress().then((ok) => { if (ok) toast('進度已上傳至雲端'); render(); });
+        return;
+      }
+      if (t.closest('#cloud-signout-btn')) {
+        cloud.signOut();
+        toast('已登出雲端帳號（本機紀錄仍保留）');
+        render();
+        return;
+      }
+      if (t.closest('#copy-sync-link')) {
+        const link = cloud.createSyncLink();
+        if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('已複製一鍵同步連結！在另一台裝置打開即自動同步'));
+        return;
+      }
+      if (t.closest('#share-app-btn')) {
+        const shareUrl = `${location.origin}${location.pathname}`;
+        if (navigator.share) {
+          navigator.share({ title: 'TOEIC 1/31 衝刺特訓', text: '免費跨裝置多益衝刺複習 App，一起刷題！', url: shareUrl }).catch(() => {});
+        } else if (navigator.clipboard) {
+          navigator.clipboard.writeText(shareUrl).then(() => toast('已複製 App 網址，直接傳給朋友就能用！'));
+        }
+        return;
+      }
+
       const clr = t.closest('[data-clear-mistake]');
-      if (clr) { store.removeMistake(clr.dataset.clearMistake); toast('🎉 已移出錯題本！'); render(); return; }
+      if (clr) { store.removeMistake(clr.dataset.clearMistake); toast('已移出錯題本'); render(); return; }
       if (t.closest('#save-settings')) {
+        const nm = ((document.getElementById('set-name') || {}).value || '').trim();
         const d = document.getElementById('set-date').value;
         const sc = Number(document.getElementById('set-score').value);
         const g = Math.max(5, Number(document.getElementById('set-goal').value) || 20);
-        store.updateSettings({ examDate: d || '2027-01-31', targetScore: sc, dailyGoal: g });
-        toast('✅ 設定已儲存');
+        store.updateSettings({ profileName: nm, examDate: d || '2027-01-31', targetScore: sc, dailyGoal: g });
+        toast('設定已儲存');
         render();
         return;
       }
@@ -1816,10 +2163,34 @@
 
   // ---------- Init ----------
   function init() {
+    // Check incoming serverless #sync= transfer link before first render
+    const incoming = cloud.consumeIncomingSyncLink();
+    if (incoming) {
+      if (confirm('偵測到跨裝置進度同步連結，是否匯入並覆蓋本機學習紀錄？')) {
+        store.applyCloudState(incoming);
+        setTimeout(() => toast('已透過同步連結匯入學習進度！'), 600);
+      }
+    }
+
+    // Subscribe local store changes to auto-sync when signed in
+    store.subscribe(() => {
+      cloud.scheduleAutoPush();
+    });
+
+    // Refresh UI when cloud sync status changes while on review/dashboard
+    cloud.subscribe(() => {
+      if (ui.view === 'review' || ui.view === 'dashboard') render();
+    });
+
     applyTheme();
     bindGlobalEvents();
     render();
     runSplashScreen();
+
+    // Auto-pull latest cloud progress if user already has an active session
+    if (cloud.getSummary().user) {
+      cloud.pullProgress().then(() => { applyTheme(); render(); }).catch(() => {});
+    }
 
     // Register Service Worker when served over HTTP(S)
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

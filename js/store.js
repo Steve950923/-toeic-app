@@ -25,7 +25,17 @@ window.TOEIC = window.TOEIC || {};
         dailyGoal: 20,
         theme: 'light',
         accent: 'AUTO', // AUTO | US | UK | AU | CA
-        speechRate: 1.0
+        speechRate: 1.0,
+        profileName: ''
+      },
+      // Kept strictly local on device for privacy (never uploaded to cloud sync)
+      regProfile: {
+        zhName: '',
+        enName: '',
+        email: '',
+        phone: '',
+        city: '台北市',
+        address: ''
       },
       vocabStatus: {}, // id -> { level: 0..3 (0=new,1=hard,2=ok,3=mastered), starred: bool, reviews: n, lastSeen: ts }
       answered: {}, // qId -> { correct: bool, count: n }
@@ -47,6 +57,7 @@ window.TOEIC = window.TOEIC || {};
         ...base,
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) },
+        regProfile: { ...base.regProfile, ...(parsed.regProfile || {}) },
         vocabStatus: parsed.vocabStatus || {},
         answered: parsed.answered || {},
         mistakes: parsed.mistakes || {},
@@ -104,6 +115,32 @@ window.TOEIC = window.TOEIC || {};
     updateSettings(patch) {
       state.settings = { ...state.settings, ...patch };
       save();
+    },
+    updateRegProfile(patch) {
+      state.regProfile = { ...(state.regProfile || {}), ...patch };
+      save();
+    },
+    getSyncPayload() {
+      const copy = { ...state };
+      delete copy.regProfile; // Keep personal registration details strictly local
+      return copy;
+    },
+    applyCloudState(parsed) {
+      if (!parsed || typeof parsed !== 'object') return;
+      const base = defaultState();
+      const localReg = state.regProfile || base.regProfile;
+      state = {
+        ...base,
+        ...parsed,
+        settings: { ...base.settings, ...(parsed.settings || {}) },
+        regProfile: localReg
+      };
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // ignore
+      }
+      // Do not trigger auto-push loop; notify UI only if needed
     },
     setVocabLevel(id, level) {
       const cur = state.vocabStatus[id] || { level: 0, starred: false, reviews: 0 };
