@@ -3,10 +3,10 @@ window.TOEIC = window.TOEIC || {};
 // Zero-Dependency Cloud Account & Cross-Device Sync Engine
 // Supports Supabase Auth + PostgREST auto-sync AND serverless #sync= instant transfer links
 (function () {
-  // Paste your public Supabase Project URL & Anon Key here once created so all friends connect automatically:
+  // Embedded public Supabase Project URL & Publishable Key (protected by Row Level Security)
   const EMBEDDED_CONFIG = {
-    url: '',
-    anonKey: ''
+    url: 'https://ljwlqcaboerfqtiiwvmo.supabase.co',
+    anonKey: 'sb_publishable_EJ-TL8ztf2eYgQ5FsX5KYA_fL-qcPlm'
   };
 
   const CFG_KEY = 'toeic_cloud_cfg_v1';
