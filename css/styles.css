@@ -117,14 +117,22 @@ button, input, select, textarea {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: linear-gradient(135deg, #4338ca, #0ea5e9);
+  background: #0b1530;
   color: #fff;
   font-weight: 900;
   font-size: 20px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 4px 12px rgba(67, 56, 202, 0.3);
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.32);
+}
+
+.brand-logo img, .topbar-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .topbar-logo {
@@ -1207,4 +1215,197 @@ button, input, select, textarea {
 
 @media (max-width: 900px) {
   .kbd-hint { display: none; }
+}
+
+/* ---------- Futuristic Starry Husky Splash Screen ---------- */
+.splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + var(--safe-top)) 24px calc(24px + var(--safe-bottom));
+  background:
+    radial-gradient(circle at 50% 38%, rgba(56, 189, 248, 0.22) 0%, rgba(29, 78, 216, 0.12) 34%, transparent 66%),
+    linear-gradient(160deg, #060b19 0%, #0b1530 52%, #132550 100%);
+  color: #f8fafc;
+  overflow: hidden;
+  transition: opacity 0.36s ease, transform 0.36s ease, visibility 0.36s ease;
+}
+
+.splash-screen.splash-hide {
+  opacity: 0;
+  transform: scale(1.04);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 14% 22%, rgba(248, 250, 252, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 82% 18%, rgba(125, 211, 252, 0.9), transparent),
+    radial-gradient(2px 2px at 74% 76%, rgba(248, 250, 252, 0.75), transparent),
+    radial-gradient(1.5px 1.5px at 24% 78%, rgba(56, 189, 248, 0.85), transparent),
+    radial-gradient(1.5px 1.5px at 48% 12%, rgba(226, 232, 240, 0.7), transparent),
+    radial-gradient(2px 2px at 88% 52%, rgba(186, 230, 253, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 10% 54%, rgba(148, 163, 184, 0.75), transparent);
+  animation: splashTwinkle 1.6s ease-in-out infinite alternate;
+}
+
+.splash-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: min(300px, 84vw);
+}
+
+.splash-avatar-wrap {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  animation: splashPop 0.72s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+.splash-avatar {
+  width: 132px;
+  height: 132px;
+  border-radius: 32px;
+  object-fit: cover;
+  position: relative;
+  z-index: 2;
+  border: 2px solid rgba(186, 230, 253, 0.65);
+  box-shadow:
+    0 0 28px rgba(56, 189, 248, 0.45),
+    0 14px 36px rgba(2, 6, 23, 0.65);
+}
+
+.splash-ring {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.splash-ring-outer {
+  inset: -4px;
+  border: 1.5px dashed rgba(125, 211, 252, 0.55);
+  animation: splashSpin 9s linear infinite;
+}
+
+.splash-ring-inner {
+  inset: 7px;
+  border: 1.5px solid transparent;
+  border-top-color: #7dd3fc;
+  border-right-color: rgba(248, 250, 252, 0.7);
+  animation: splashSpinRev 4.5s linear infinite;
+}
+
+.splash-spark {
+  position: absolute;
+  z-index: 3;
+  color: #bae6fd;
+  text-shadow: 0 0 10px rgba(56, 189, 248, 0.95);
+  pointer-events: none;
+  animation: splashSparkFloat 1.4s ease-in-out infinite alternate;
+}
+
+.splash-spark.s1 { top: 6px; right: 10px; font-size: 18px; animation-delay: 0.05s; }
+.splash-spark.s2 { bottom: 14px; left: 6px; font-size: 15px; animation-delay: 0.35s; }
+.splash-spark.s3 { top: 28px; left: 8px; font-size: 12px; color: #f8fafc; animation-delay: 0.6s; }
+
+.splash-title {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  background: linear-gradient(90deg, #f8fafc 0%, #bae6fd 55%, #e2e8f0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: splashFadeUp 0.45s 0.15s ease both;
+}
+
+.splash-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #94a3b8;
+  animation: splashFadeUp 0.45s 0.24s ease both;
+}
+
+.splash-progress-track {
+  margin-top: 20px;
+  width: 210px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  overflow: hidden;
+  position: relative;
+  animation: splashFadeUp 0.35s 0.25s ease both;
+}
+
+.splash-progress-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3b82f6 0%, #38bdf8 45%, #f8fafc 72%, #38bdf8 100%);
+  background-size: 200% 100%;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.85);
+  animation:
+    splashFill 1.05s 0.12s cubic-bezier(0.22, 0.8, 0.32, 1) forwards,
+    splashShimmer 0.9s linear infinite;
+}
+
+@keyframes splashPop {
+  0% { opacity: 0; transform: scale(0.55) translateY(24px); }
+  58% { opacity: 1; transform: scale(1.07) translateY(-6px); }
+  80% { transform: scale(0.97) translateY(2px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes splashFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashFill {
+  0% { width: 4%; }
+  65% { width: 82%; }
+  100% { width: 100%; }
+}
+
+@keyframes splashShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes splashSpin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes splashSpinRev {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes splashTwinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+@keyframes splashSparkFloat {
+  from { opacity: 0.45; transform: translateY(2px) scale(0.85); }
+  to { opacity: 1; transform: translateY(-4px) scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-avatar-wrap, .splash-ring, .splash-spark, .splash-stars { animation: none; }
+  .splash-progress-bar { animation: none; width: 100%; }
 }

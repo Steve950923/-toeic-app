@@ -1777,11 +1777,33 @@
     });
   }
 
+  // ---------- Splash Screen ----------
+  function runSplashScreen() {
+    const splash = document.getElementById('splash-screen');
+    if (!splash) return;
+    const sub = document.getElementById('splash-sub');
+    if (sub) {
+      const days = store.getDaysRemaining();
+      const shortDate = store.get().settings.examDate.slice(5).replace('-', '/');
+      sub.textContent = days > 0 ? `距離 ${shortDate} 剩 ${days} 天 · 哈士奇帶你衝刺！` : `就是今天！哈士奇陪你上考場！`;
+    }
+    let dismissed = false;
+    const dismiss = () => {
+      if (dismissed) return;
+      dismissed = true;
+      splash.classList.add('splash-hide');
+      setTimeout(() => { if (splash.parentNode) splash.remove(); }, 400);
+    };
+    splash.addEventListener('click', dismiss, { once: true });
+    setTimeout(dismiss, 1220);
+  }
+
   // ---------- Init ----------
   function init() {
     applyTheme();
     bindGlobalEvents();
     render();
+    runSplashScreen();
 
     // Register Service Worker when served over HTTP(S)
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

@@ -11,16 +11,37 @@
   <meta name="description" content="跨裝置多益衝刺複習 App：單字、文法、多口音聽力、Part 7 閱讀、計時模考與錯題本。" />
   <title>TOEIC 1/31 衝刺特訓 — 多益全科複習 App</title>
   <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
-  <link rel="apple-touch-icon" href="icons/icon.svg" />
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
 </head>
 <body>
+  <!-- Futuristic Starry Husky Launch Splash Screen -->
+  <div id="splash-screen" class="splash-screen" role="presentation">
+    <div class="splash-stars" aria-hidden="true"></div>
+    <div class="splash-card">
+      <div class="splash-avatar-wrap">
+        <div class="splash-ring splash-ring-outer" aria-hidden="true"></div>
+        <div class="splash-ring splash-ring-inner" aria-hidden="true"></div>
+        <img class="splash-avatar" src="icons/icon-512.png" alt="Husky Mascot" width="136" height="136" />
+        <span class="splash-spark s1" aria-hidden="true">✦</span>
+        <span class="splash-spark s2" aria-hidden="true">✧</span>
+        <span class="splash-spark s3" aria-hidden="true">✦</span>
+      </div>
+      <div class="splash-title">TOEIC 1/31 衝刺</div>
+      <div class="splash-sub" id="splash-sub">啟動專屬多益特訓基地…</div>
+      <div class="splash-progress-track" aria-hidden="true">
+        <div class="splash-progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="app" class="app-shell">
     <!-- Desktop / Tablet Sidebar -->
     <aside class="sidebar" aria-label="主導覽選單">
       <div class="brand">
-        <div class="brand-logo" aria-hidden="true">T</div>
+        <div class="brand-logo" aria-hidden="true"><img src="icons/icon-192.png" alt="" /></div>
         <div class="brand-text">
           <div class="brand-title">TOEIC 衝刺</div>
           <div class="brand-sub" id="sidebar-countdown">距離 1/31 剩 -- 天</div>
@@ -73,7 +94,7 @@
       <!-- Top Mobile / Compact Header -->
       <header class="topbar">
         <div class="topbar-left">
-          <span class="topbar-logo">T</span>
+          <span class="topbar-logo"><img src="icons/icon-192.png" alt="" /></span>
           <div>
             <div class="topbar-title" id="topbar-title">TOEIC 1/31 衝刺</div>
             <div class="topbar-sub" id="topbar-countdown">距離考試剩 -- 天</div>
@@ -123,7 +144,7 @@
   <script src="js/data-listening.js"></script>
   <script src="js/data-reading.js"></script>
   <script src="js/store.js"></script>
-  <script src="js/speech.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/speech.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>
