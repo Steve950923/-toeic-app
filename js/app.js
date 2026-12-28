@@ -71,6 +71,176 @@
   };
 
   let deferredInstallPrompt = null;
+  let userNavigatedSinceBoot = false;
+  const RESUMABLE_VIEWS = ['dashboard', 'vocab', 'grammar', 'listening', 'reading'];
+
+  function resolveListIndex(list, savedId, savedIndex) {
+    if (!Array.isArray(list) || !list.length) return 0;
+    if (savedId) {
+      const found = list.findIndex((it) => it && it.id === savedId);
+      if (found !== -1) return found;
+    }
+    const idx = Number(savedIndex);
+    if (!Number.isFinite(idx) || idx < 0) return 0;
+    return Math.min(idx, list.length - 1);
+  }
+
+  function vocabPosKey(cat, filter) {
+    return `${cat}|${filter}`;
+  }
+
+  function restoreVocabPos(cat, filter) {
+    const r = store.get().resume || {};
+    const posMap = r.vocabPositions || {};
+    const entry = posMap[vocabPosKey(cat, filter)];
+    const list = getFilteredVocab();
+    if (entry) {
+      ui.vocabIndex = resolveListIndex(list, entry.id, entry.index);
+    } else if (cat === r.vocabCat && filter === r.vocabFilter) {
+      ui.vocabIndex = resolveListIndex(list, r.vocabWordId, r.vocabIndex);
+    } else {
+      ui.vocabIndex = 0;
+    }
+  }
+
+  function restoreP5Pos(topic) {
+    const r = store.get().resume || {};
+    const posMap = r.p5Positions || {};
+    const entry = posMap[topic];
+    const list = getFilteredP5();
+    if (entry) {
+      ui.p5Index = resolveListIndex(list, entry.id, entry.index);
+    } else if (topic === r.grammarTopic) {
+      ui.p5Index = resolveListIndex(list, r.p5Id, r.p5Index);
+    } else {
+      ui.p5Index = 0;
+    }
+  }
+
+  function syncUiFromResume(opts = {}) {
+    const r = store.get().resume || {};
+
+    if (opts.restoreView && RESUMABLE_VIEWS.includes(r.lastView)) {
+      ui.view = r.lastView;
+    }
+
+    // Vocab
+    ui.vocabMode = ['flashcard', 'quiz', 'dictation', 'list'].includes(r.vocabMode) ? r.vocabMode : 'flashcard';
+    ui.vocabCat = T.VOCAB_CATEGORIES.includes(r.vocabCat) ? r.vocabCat : '全部';
+    ui.vocabFilter = ['all', 'unmastered', 'starred'].includes(r.vocabFilter) ? r.vocabFilter : 'all';
+    ui.vocabSearch = '';
+    ui.vocabFlipped = false;
+    ui.vocabQuiz = null;
+    ui.dictationInput = '';
+    ui.dictationChecked = false;
+    restoreVocabPos(ui.vocabCat, ui.vocabFilter);
+
+    // Grammar
+    ui.grammarPart = r.grammarPart === 'part6' ? 'part6' : 'part5';
+    ui.grammarTopic = T.GRAMMAR_TOPICS.includes(r.grammarTopic) ? r.grammarTopic : '全部';
+    restoreP5Pos(ui.grammarTopic);
+    const curP5 = getFilteredP5()[ui.p5Index];
+    ui.p5Selected = curP5 && r.p5Id === curP5.id && typeof r.p5Selected === 'number' ? r.p5Selected : null;
+
+    ui.p6Index = resolveListIndex(T.GRAMMAR_PART6, r.p6Id, r.p6Index);
+    const curP6 = T.GRAMMAR_PART6[ui.p6Index];
+    const sameP6 = !r.p6Id || (curP6 && curP6.id === r.p6Id);
+    ui.p6Answers = sameP6 && r.p6Answers ? { ...r.p6Answers } : {};
+    ui.p6Submitted = sameP6 ? !!r.p6Submitted : false;
+
+    // Listening
+    ui.listenPart = ['part1', 'part2', 'part3', 'part4'].includes(r.listenPart) ? r.listenPart : 'part1';
+    ui.l1Index = resolveListIndex(T.LISTENING_PART1, r.l1Id, r.l1Index);
+    const curL1 = T.LISTENING_PART1[ui.l1Index];
+    ui.l1Selected = (!r.l1Id || (curL1 && curL1.id === r.l1Id)) && typeof r.l1Selected === 'number' ? r.l1Selected : null;
+
+    ui.l2Index = resolveListIndex(T.LISTENING_PART2, r.l2Id, r.l2Index);
+    const curL2 = T.LISTENING_PART2[ui.l2Index];
+    ui.l2Selected = (!r.l2Id || (curL2 && curL2.id === r.l2Id)) && typeof r.l2Selected === 'number' ? r.l2Selected : null;
+
+    ui.l3Index = resolveListIndex(T.LISTENING_PART3, r.l3Id, r.l3Index);
+    const curL3 = T.LISTENING_PART3[ui.l3Index];
+    const sameL3 = !r.l3Id || (curL3 && curL3.id === r.l3Id);
+    ui.l3Answers = sameL3 && r.l3Answers ? { ...r.l3Answers } : {};
+    ui.l3Submitted = sameL3 ? !!r.l3Submitted : false;
+
+    ui.l4Index = resolveListIndex(T.LISTENING_PART4, r.l4Id, r.l4Index);
+    const curL4 = T.LISTENING_PART4[ui.l4Index];
+    const sameL4 = !r.l4Id || (curL4 && curL4.id === r.l4Id);
+    ui.l4Answers = sameL4 && r.l4Answers ? { ...r.l4Answers } : {};
+    ui.l4Submitted = sameL4 ? !!r.l4Submitted : false;
+
+    ui.showScript = (ui.listenPart === 'part3' && ui.l3Submitted) || (ui.listenPart === 'part4' && ui.l4Submitted);
+
+    // Reading
+    ui.rIndex = resolveListIndex(T.READING_PART7, r.rId, r.rIndex);
+    const curR = T.READING_PART7[ui.rIndex];
+    const sameR = !r.rId || (curR && curR.id === r.rId);
+    ui.rAnswers = sameR && r.rAnswers ? { ...r.rAnswers } : {};
+    ui.rSubmitted = sameR ? !!r.rSubmitted : false;
+  }
+
+  function persistResume() {
+    const p6Item = T.GRAMMAR_PART6[ui.p6Index];
+    const l1Item = T.LISTENING_PART1[ui.l1Index];
+    const l2Item = T.LISTENING_PART2[ui.l2Index];
+    const l3Item = T.LISTENING_PART3[ui.l3Index];
+    const l4Item = T.LISTENING_PART4[ui.l4Index];
+    const rItem = T.READING_PART7[ui.rIndex];
+
+    const patch = {
+      vocabMode: ui.vocabMode,
+      vocabCat: ui.vocabCat,
+      vocabFilter: ui.vocabFilter,
+      grammarPart: ui.grammarPart,
+      grammarTopic: ui.grammarTopic,
+      p6Index: ui.p6Index,
+      p6Id: p6Item ? p6Item.id : null,
+      p6Answers: { ...ui.p6Answers },
+      p6Submitted: ui.p6Submitted,
+      listenPart: ui.listenPart,
+      l1Index: ui.l1Index,
+      l1Id: l1Item ? l1Item.id : null,
+      l1Selected: ui.l1Selected,
+      l2Index: ui.l2Index,
+      l2Id: l2Item ? l2Item.id : null,
+      l2Selected: ui.l2Selected,
+      l3Index: ui.l3Index,
+      l3Id: l3Item ? l3Item.id : null,
+      l3Answers: { ...ui.l3Answers },
+      l3Submitted: ui.l3Submitted,
+      l4Index: ui.l4Index,
+      l4Id: l4Item ? l4Item.id : null,
+      l4Answers: { ...ui.l4Answers },
+      l4Submitted: ui.l4Submitted,
+      rIndex: ui.rIndex,
+      rId: rItem ? rItem.id : null,
+      rAnswers: { ...ui.rAnswers },
+      rSubmitted: ui.rSubmitted
+    };
+
+    if (RESUMABLE_VIEWS.includes(ui.view)) {
+      patch.lastView = ui.view;
+    }
+
+    if (!ui.vocabSearch.trim()) {
+      const vList = getFilteredVocab();
+      const vItem = vList[ui.vocabIndex];
+      const vKey = vocabPosKey(ui.vocabCat, ui.vocabFilter);
+      patch.vocabIndex = ui.vocabIndex;
+      patch.vocabWordId = vItem ? vItem.id : null;
+      patch.vocabPositions = { [vKey]: { index: ui.vocabIndex, id: vItem ? vItem.id : null } };
+    }
+
+    const p5List = getFilteredP5();
+    const p5Item = p5List[ui.p5Index];
+    patch.p5Index = ui.p5Index;
+    patch.p5Id = p5Item ? p5Item.id : null;
+    patch.p5Selected = ui.p5Selected;
+    patch.p5Positions = { [ui.grammarTopic]: { index: ui.p5Index, id: p5Item ? p5Item.id : null } };
+
+    store.updateResume(patch);
+  }
 
   // ---------- Helpers ----------
   function esc(str) {
@@ -187,6 +357,7 @@
   function navigate(view, opts = {}) {
     if (!view) return;
     if (view === ui.view && !opts.force) return;
+    userNavigatedSinceBoot = true;
     if (!opts.isBack && ui.view && ui.view !== view) {
       ui.viewHistory.push(ui.view);
       if (ui.viewHistory.length > 30) ui.viewHistory.shift();
@@ -199,6 +370,9 @@
     ui.speakingLine = -1;
     ui.openMenu = null;
     ui.view = view;
+    if (RESUMABLE_VIEWS.includes(view)) {
+      persistResume();
+    }
     updateChrome();
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -404,7 +578,7 @@
             <div class="cd-num">${days}</div>
             <div class="cd-lbl">倒數天數</div>
           </div>
-          <div class="cd-unit cd-clickable" data-stat-action="vocab" title="點擊繼續今日練習">
+          <div class="cd-unit cd-clickable" data-jump="vocab" title="點擊繼續上次單字進度">
             <div class="cd-num">${s.streak}</div>
             <div class="cd-lbl">連續天數</div>
           </div>
@@ -557,6 +731,9 @@
             <div class="sheet-sec-title">關鍵字搜尋</div>
             <input class="input full-width" id="vocab-search" placeholder="搜尋英文單字或中文..." value="${esc(ui.vocabSearch)}" />
           </div>
+          ${(ui.vocabMode === 'flashcard' || ui.vocabMode === 'dictation') && ui.vocabIndex > 0 ? `
+            <button class="btn-ghost btn-sm" type="button" id="vocab-jump-first">↺ 回到第 1 字（目前第 ${ui.vocabIndex + 1} 字）</button>
+          ` : ''}
         </div>
       </div>
     ` : '';
@@ -763,6 +940,7 @@
                 ${T.GRAMMAR_TOPICS.map((tp) => `<button class="chip ${ui.grammarTopic === tp ? 'active' : ''}" data-gtopic="${esc(tp)}">${esc(tp)}</button>`).join('')}
               </div>
             </div>
+            ${ui.p5Index > 0 ? `<button class="btn-ghost btn-sm" type="button" id="p5-jump-first">↺ 回到第 1 題（目前第 ${ui.p5Index + 1} 題）</button>` : ''}
           ` : `
             <div>
               <div class="sheet-sec-title">選擇文章</div>
@@ -956,6 +1134,9 @@
             </label>
           </div>
           <button class="btn-secondary btn-sm" id="test-sound-btn">測試手機聲音</button>
+          ${(ui.listenPart === 'part1' && ui.l1Index > 0) || (ui.listenPart === 'part2' && ui.l2Index > 0) ? `
+            <button class="btn-ghost btn-sm" type="button" id="listen-jump-first">↺ 回到第 1 題（目前第 ${(ui.listenPart === 'part1' ? ui.l1Index : ui.l2Index) + 1} 題）</button>
+          ` : ''}
         </div>
       </div>
     ` : '';
@@ -1779,8 +1960,10 @@
           ui.vocabMode = 'flashcard';
           ui.vocabFilter = 'unmastered';
           ui.vocabCat = '全部';
-          ui.vocabIndex = 0;
+          ui.vocabSearch = '';
+          restoreVocabPos('全部', 'unmastered');
           ui.vocabFlipped = false;
+          persistResume();
           navigate('vocab');
         } else if (act === 'accuracy') {
           navigate('mock');
@@ -1837,20 +2020,66 @@
         ui.dictationChecked = false;
         ui.dictationInput = '';
         ui.openMenu = null;
+        persistResume();
         render();
         return;
       }
       const vcat = t.closest('[data-vcat]');
-      if (vcat) { ui.vocabCat = vcat.dataset.vcat; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; ui.openMenu = null; render(); return; }
+      if (vcat) {
+        ui.vocabCat = vcat.dataset.vcat;
+        ui.vocabSearch = '';
+        restoreVocabPos(ui.vocabCat, ui.vocabFilter);
+        ui.vocabFlipped = false;
+        ui.vocabQuiz = null;
+        ui.dictationChecked = false;
+        ui.dictationInput = '';
+        ui.openMenu = null;
+        persistResume();
+        render();
+        return;
+      }
       const vfil = t.closest('[data-vfil]');
-      if (vfil) { ui.vocabFilter = vfil.dataset.vfil; ui.vocabIndex = 0; ui.vocabFlipped = false; ui.vocabQuiz = null; ui.openMenu = null; render(); return; }
-      if (t.closest('#vocab-reset-filter')) { ui.vocabCat = '全部'; ui.vocabFilter = 'all'; ui.vocabSearch = ''; render(); return; }
+      if (vfil) {
+        ui.vocabFilter = vfil.dataset.vfil;
+        ui.vocabSearch = '';
+        restoreVocabPos(ui.vocabCat, ui.vocabFilter);
+        ui.vocabFlipped = false;
+        ui.vocabQuiz = null;
+        ui.dictationChecked = false;
+        ui.dictationInput = '';
+        ui.openMenu = null;
+        persistResume();
+        render();
+        return;
+      }
+      if (t.closest('#vocab-reset-filter')) {
+        ui.vocabCat = '全部';
+        ui.vocabFilter = 'all';
+        ui.vocabSearch = '';
+        restoreVocabPos('全部', 'all');
+        ui.vocabFlipped = false;
+        persistResume();
+        render();
+        return;
+      }
+      if (t.closest('#vocab-jump-first')) {
+        ui.vocabIndex = 0;
+        ui.vocabFlipped = false;
+        ui.dictationInput = '';
+        ui.dictationChecked = false;
+        ui.openMenu = null;
+        persistResume();
+        toast('已回到第 1 字');
+        render();
+        return;
+      }
 
       if (t.closest('#fc-card') || t.closest('#fc-flip')) { ui.vocabFlipped = !ui.vocabFlipped; render(); return; }
       if (t.closest('#fc-prev')) {
         const len = getFilteredVocab().length;
         ui.vocabIndex = (ui.vocabIndex - 1 + len) % len;
         ui.vocabFlipped = false;
+        persistResume();
         render();
         return;
       }
@@ -1858,6 +2087,7 @@
         const len = getFilteredVocab().length;
         ui.vocabIndex = (ui.vocabIndex + 1) % len;
         ui.vocabFlipped = false;
+        persistResume();
         render();
         return;
       }
@@ -1866,9 +2096,18 @@
         const list = getFilteredVocab();
         const item = list[ui.vocabIndex];
         if (item) {
-          store.setVocabLevel(item.id, Number(srsBtn.dataset.srs));
-          ui.vocabIndex = (ui.vocabIndex + 1) % list.length;
+          const level = Number(srsBtn.dataset.srs);
+          store.setVocabLevel(item.id, level);
+          const listAfter = getFilteredVocab();
+          if (!listAfter.length) {
+            ui.vocabIndex = 0;
+          } else if (ui.vocabFilter === 'unmastered' && level === 3) {
+            ui.vocabIndex = ui.vocabIndex % listAfter.length;
+          } else {
+            ui.vocabIndex = (ui.vocabIndex + 1) % listAfter.length;
+          }
           ui.vocabFlipped = false;
+          persistResume();
           render();
         }
         return;
@@ -1902,15 +2141,35 @@
         ui.vocabIndex = (ui.vocabIndex + 1) % len;
         ui.dictationInput = '';
         ui.dictationChecked = false;
+        persistResume();
         render();
         return;
       }
 
       // Grammar controls
       const gpart = t.closest('[data-gpart]');
-      if (gpart) { ui.grammarPart = gpart.dataset.gpart; ui.openMenu = null; render(); return; }
+      if (gpart) { ui.grammarPart = gpart.dataset.gpart; ui.openMenu = null; persistResume(); render(); return; }
       const gtopic = t.closest('[data-gtopic]');
-      if (gtopic) { ui.grammarTopic = gtopic.dataset.gtopic; ui.p5Index = 0; ui.p5Selected = null; ui.openMenu = null; render(); return; }
+      if (gtopic) {
+        ui.grammarTopic = gtopic.dataset.gtopic;
+        restoreP5Pos(ui.grammarTopic);
+        const curP5 = getFilteredP5()[ui.p5Index];
+        const r = store.get().resume || {};
+        ui.p5Selected = curP5 && r.p5Id === curP5.id && typeof r.p5Selected === 'number' ? r.p5Selected : null;
+        ui.openMenu = null;
+        persistResume();
+        render();
+        return;
+      }
+      if (t.closest('#p5-jump-first')) {
+        ui.p5Index = 0;
+        ui.p5Selected = null;
+        ui.openMenu = null;
+        persistResume();
+        toast('已回到第 1 題');
+        render();
+        return;
+      }
       const p5Opt = t.closest('[data-p5-opt]');
       if (p5Opt && ui.p5Selected === null) {
         const list = getFilteredP5();
@@ -1922,17 +2181,19 @@
           payload: { stem: q.stem, options: q.options, answer: q.answer, explanation: q.explanation },
           dailyKind: 'grammar'
         });
+        persistResume();
         render();
         return;
       }
-      if (t.closest('#p5-prev')) { const len = getFilteredP5().length; ui.p5Index = (ui.p5Index - 1 + len) % len; ui.p5Selected = null; render(); return; }
-      if (t.closest('#p5-next')) { const len = getFilteredP5().length; ui.p5Index = (ui.p5Index + 1) % len; ui.p5Selected = null; render(); return; }
+      if (t.closest('#p5-prev')) { const len = getFilteredP5().length; ui.p5Index = (ui.p5Index - 1 + len) % len; ui.p5Selected = null; persistResume(); render(); return; }
+      if (t.closest('#p5-next')) { const len = getFilteredP5().length; ui.p5Index = (ui.p5Index + 1) % len; ui.p5Selected = null; persistResume(); render(); return; }
 
       const p6Idx = t.closest('[data-p6-idx]');
-      if (p6Idx) { ui.p6Index = Number(p6Idx.dataset.p6Idx); ui.p6Answers = {}; ui.p6Submitted = false; ui.openMenu = null; render(); return; }
+      if (p6Idx) { ui.p6Index = Number(p6Idx.dataset.p6Idx); ui.p6Answers = {}; ui.p6Submitted = false; ui.openMenu = null; persistResume(); render(); return; }
       const p6Opt = t.closest('[data-p6-q]');
       if (p6Opt && !ui.p6Submitted) {
         ui.p6Answers[Number(p6Opt.dataset.p6Q)] = Number(p6Opt.dataset.p6O);
+        persistResume();
         render();
         return;
       }
@@ -1947,17 +2208,30 @@
           });
         });
         ui.p6Submitted = true;
+        persistResume();
         render();
         return;
       }
-      if (t.closest('#p6-reset')) { ui.p6Answers = {}; ui.p6Submitted = false; render(); return; }
+      if (t.closest('#p6-reset')) { ui.p6Answers = {}; ui.p6Submitted = false; persistResume(); render(); return; }
 
       // Listening controls
       const lpart = t.closest('[data-lpart]');
       if (lpart) {
-        speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
+        speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1;
         ui.listenPart = lpart.dataset.lpart;
+        ui.showScript = (ui.listenPart === 'part3' && ui.l3Submitted) || (ui.listenPart === 'part4' && ui.l4Submitted);
         ui.openMenu = null;
+        persistResume();
+        render();
+        return;
+      }
+      if (t.closest('#listen-jump-first')) {
+        speech.stop(); ui.isPlayingAudio = false; ui.showScript = false;
+        if (ui.listenPart === 'part1') { ui.l1Index = 0; ui.l1Selected = null; }
+        else if (ui.listenPart === 'part2') { ui.l2Index = 0; ui.l2Selected = null; }
+        ui.openMenu = null;
+        persistResume();
+        toast('已回到第 1 題');
         render();
         return;
       }
@@ -1974,11 +2248,12 @@
           payload: { stem: 'Part 1 照片描述題', options: item.options, answer: item.answer, explanation: item.explanation },
           dailyKind: 'listening'
         });
+        persistResume();
         render();
         return;
       }
-      if (t.closest('#l1-prev')) { speech.stop(); ui.isPlayingAudio = false; ui.l1Index = (ui.l1Index - 1 + T.LISTENING_PART1.length) % T.LISTENING_PART1.length; ui.l1Selected = null; ui.showScript = false; render(); return; }
-      if (t.closest('#l1-next')) { speech.stop(); ui.isPlayingAudio = false; ui.l1Index = (ui.l1Index + 1) % T.LISTENING_PART1.length; ui.l1Selected = null; ui.showScript = false; render(); return; }
+      if (t.closest('#l1-prev')) { speech.stop(); ui.isPlayingAudio = false; ui.l1Index = (ui.l1Index - 1 + T.LISTENING_PART1.length) % T.LISTENING_PART1.length; ui.l1Selected = null; ui.showScript = false; persistResume(); render(); return; }
+      if (t.closest('#l1-next')) { speech.stop(); ui.isPlayingAudio = false; ui.l1Index = (ui.l1Index + 1) % T.LISTENING_PART1.length; ui.l1Selected = null; ui.showScript = false; persistResume(); render(); return; }
 
       const l2Opt = t.closest('[data-l2-opt]');
       if (l2Opt && ui.l2Selected === null) {
@@ -1990,11 +2265,12 @@
           payload: { stem: item.question, options: item.options, answer: item.answer, explanation: item.explanation },
           dailyKind: 'listening'
         });
+        persistResume();
         render();
         return;
       }
-      if (t.closest('#l2-prev')) { speech.stop(); ui.isPlayingAudio = false; ui.l2Index = (ui.l2Index - 1 + T.LISTENING_PART2.length) % T.LISTENING_PART2.length; ui.l2Selected = null; ui.showScript = false; render(); return; }
-      if (t.closest('#l2-next')) { speech.stop(); ui.isPlayingAudio = false; ui.l2Index = (ui.l2Index + 1) % T.LISTENING_PART2.length; ui.l2Selected = null; ui.showScript = false; render(); return; }
+      if (t.closest('#l2-prev')) { speech.stop(); ui.isPlayingAudio = false; ui.l2Index = (ui.l2Index - 1 + T.LISTENING_PART2.length) % T.LISTENING_PART2.length; ui.l2Selected = null; ui.showScript = false; persistResume(); render(); return; }
+      if (t.closest('#l2-next')) { speech.stop(); ui.isPlayingAudio = false; ui.l2Index = (ui.l2Index + 1) % T.LISTENING_PART2.length; ui.l2Selected = null; ui.showScript = false; persistResume(); render(); return; }
 
       const l34Idx = t.closest('[data-l34-idx]');
       if (l34Idx) {
@@ -2003,6 +2279,7 @@
         if (ui.listenPart === 'part3') { ui.l3Index = n; ui.l3Answers = {}; ui.l3Submitted = false; }
         else { ui.l4Index = n; ui.l4Answers = {}; ui.l4Submitted = false; }
         ui.openMenu = null;
+        persistResume();
         render();
         return;
       }
@@ -2012,6 +2289,7 @@
         if ((isP3 && ui.l3Submitted) || (!isP3 && ui.l4Submitted)) return;
         const target = isP3 ? ui.l3Answers : ui.l4Answers;
         target[Number(l34Opt.dataset.l34Q)] = Number(l34Opt.dataset.l34O);
+        persistResume();
         render();
         return;
       }
@@ -2028,6 +2306,7 @@
         });
         if (isP3) ui.l3Submitted = true; else ui.l4Submitted = true;
         ui.showScript = true;
+        persistResume();
         render();
         return;
       }
@@ -2035,6 +2314,7 @@
         if (ui.listenPart === 'part3') { ui.l3Answers = {}; ui.l3Submitted = false; }
         else { ui.l4Answers = {}; ui.l4Submitted = false; }
         ui.showScript = false;
+        persistResume();
         render();
         return;
       }
@@ -2049,9 +2329,9 @@
 
       // Reading controls
       const rIdx = t.closest('[data-r-idx]');
-      if (rIdx) { ui.rIndex = Number(rIdx.dataset.rIdx); ui.rAnswers = {}; ui.rSubmitted = false; ui.openMenu = null; render(); return; }
+      if (rIdx) { ui.rIndex = Number(rIdx.dataset.rIdx); ui.rAnswers = {}; ui.rSubmitted = false; ui.openMenu = null; persistResume(); render(); return; }
       const rOpt = t.closest('[data-r-q]');
-      if (rOpt && !ui.rSubmitted) { ui.rAnswers[Number(rOpt.dataset.rQ)] = Number(rOpt.dataset.rO); render(); return; }
+      if (rOpt && !ui.rSubmitted) { ui.rAnswers[Number(rOpt.dataset.rQ)] = Number(rOpt.dataset.rO); persistResume(); render(); return; }
       if (t.closest('#r-submit')) {
         const item = T.READING_PART7[ui.rIndex];
         item.questions.forEach((q, qi) => {
@@ -2062,10 +2342,11 @@
           });
         });
         ui.rSubmitted = true;
+        persistResume();
         render();
         return;
       }
-      if (t.closest('#r-reset')) { ui.rAnswers = {}; ui.rSubmitted = false; render(); return; }
+      if (t.closest('#r-reset')) { ui.rAnswers = {}; ui.rSubmitted = false; persistResume(); render(); return; }
 
       // Mock Test controls
       if (t.closest('#mock-start')) { startMockTest(); return; }
@@ -2171,6 +2452,7 @@
         op.then((res) => {
           ui.authBusy = false;
           applyTheme();
+          syncUiFromResume({ restoreView: false });
           if (res && res.needsEmailConfirm) {
             toast('註冊成功！請到信箱點擊驗證連結後再回來登入');
           } else {
@@ -2185,7 +2467,7 @@
         return;
       }
       if (t.closest('#cloud-pull-btn')) {
-        cloud.pullProgress().then(() => { applyTheme(); toast('已從雲端更新最新進度'); render(); }).catch((e) => toast(e.message));
+        cloud.pullProgress().then(() => { applyTheme(); syncUiFromResume({ restoreView: false }); toast('已從雲端更新最新進度'); render(); }).catch((e) => toast(e.message));
         return;
       }
       if (t.closest('#cloud-push-btn')) {
@@ -2251,6 +2533,7 @@
         try {
           store.importJSON(area.value.trim());
           applyTheme();
+          syncUiFromResume({ restoreView: false });
           toast('✅ 跨裝置進度已成功匯入！');
           render();
         } catch (err) {
@@ -2262,6 +2545,7 @@
         if (confirm('確定要清除所有單字進度、錯題本與模考紀錄嗎？')) {
           store.resetAll();
           applyTheme();
+          syncUiFromResume({ restoreView: false });
           toast('已重置所有學習資料');
           render();
         }
@@ -2283,7 +2567,8 @@
     document.addEventListener('input', (e) => {
       if (e.target.id === 'vocab-search') {
         ui.vocabSearch = e.target.value;
-        ui.vocabIndex = 0;
+        if (ui.vocabSearch.trim()) ui.vocabIndex = 0;
+        else restoreVocabPos(ui.vocabCat, ui.vocabFilter);
         render();
         const el = document.getElementById('vocab-search');
         if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
@@ -2307,6 +2592,7 @@
           try {
             store.importJSON(reader.result);
             applyTheme();
+            syncUiFromResume({ restoreView: false });
             toast('✅ 備份檔匯入成功！');
             render();
           } catch (err) {
@@ -2381,6 +2667,7 @@
     });
 
     applyTheme();
+    syncUiFromResume({ restoreView: true });
     bindGlobalEvents();
     bindSwipeBack();
     document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
@@ -2395,7 +2682,15 @@
 
     // Auto-pull latest cloud progress if user already has an active session
     if (cloud.getSummary().user) {
-      cloud.pullProgress().then(() => { applyTheme(); render(); }).catch(() => {});
+      const resumeBeforePull = (store.get().resume && store.get().resume.updatedAt) || 0;
+      cloud.pullProgress().then(() => {
+        applyTheme();
+        const resumeAfterPull = (store.get().resume && store.get().resume.updatedAt) || 0;
+        if (resumeAfterPull > resumeBeforePull) {
+          syncUiFromResume({ restoreView: !userNavigatedSinceBoot });
+        }
+        render();
+      }).catch(() => {});
     }
 
     // Register Service Worker when served over HTTP(S) with auto-update refresh

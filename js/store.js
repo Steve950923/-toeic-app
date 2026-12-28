@@ -17,6 +17,63 @@ window.TOEIC = window.TOEIC || {};
     return `${y}-${m}-${day}`;
   }
 
+  function defaultResume() {
+    return {
+      lastView: 'dashboard',
+      vocabMode: 'flashcard',
+      vocabCat: '全部',
+      vocabFilter: 'all',
+      vocabIndex: 0,
+      vocabWordId: null,
+      vocabPositions: {}, // `${cat}|${filter}` -> { index, id }
+      grammarPart: 'part5',
+      grammarTopic: '全部',
+      p5Index: 0,
+      p5Id: null,
+      p5Selected: null,
+      p5Positions: {}, // `${topic}` -> { index, id }
+      p6Index: 0,
+      p6Id: null,
+      p6Answers: {},
+      p6Submitted: false,
+      listenPart: 'part1',
+      l1Index: 0,
+      l1Id: null,
+      l1Selected: null,
+      l2Index: 0,
+      l2Id: null,
+      l2Selected: null,
+      l3Index: 0,
+      l3Id: null,
+      l3Answers: {},
+      l3Submitted: false,
+      l4Index: 0,
+      l4Id: null,
+      l4Answers: {},
+      l4Submitted: false,
+      rIndex: 0,
+      rId: null,
+      rAnswers: {},
+      rSubmitted: false,
+      updatedAt: 0
+    };
+  }
+
+  function mergeResume(raw) {
+    const base = defaultResume();
+    if (!raw || typeof raw !== 'object') return base;
+    return {
+      ...base,
+      ...raw,
+      vocabPositions: raw.vocabPositions && typeof raw.vocabPositions === 'object' ? { ...raw.vocabPositions } : {},
+      p5Positions: raw.p5Positions && typeof raw.p5Positions === 'object' ? { ...raw.p5Positions } : {},
+      p6Answers: raw.p6Answers && typeof raw.p6Answers === 'object' ? { ...raw.p6Answers } : {},
+      l3Answers: raw.l3Answers && typeof raw.l3Answers === 'object' ? { ...raw.l3Answers } : {},
+      l4Answers: raw.l4Answers && typeof raw.l4Answers === 'object' ? { ...raw.l4Answers } : {},
+      rAnswers: raw.rAnswers && typeof raw.rAnswers === 'object' ? { ...raw.rAnswers } : {}
+    };
+  }
+
   function defaultState() {
     return {
       settings: {
@@ -42,6 +99,7 @@ window.TOEIC = window.TOEIC || {};
       mistakes: {}, // qId -> { id, section, label, addedAt }
       mockHistory: [], // [{ date, score990, listeningPct, readingPct, correct, total }]
       dailyLog: {}, // 'YYYY-MM-DD' -> { actions: n, vocab: n, grammar: n, listening: n, reading: n }
+      resume: defaultResume(),
       streak: 0,
       lastStudyDate: null
     };
@@ -62,7 +120,8 @@ window.TOEIC = window.TOEIC || {};
         answered: parsed.answered || {},
         mistakes: parsed.mistakes || {},
         mockHistory: Array.isArray(parsed.mockHistory) ? parsed.mockHistory : [],
-        dailyLog: parsed.dailyLog || {}
+        dailyLog: parsed.dailyLog || {},
+        resume: mergeResume(parsed.resume)
       };
     } catch (e) {
       return defaultState();
@@ -120,6 +179,17 @@ window.TOEIC = window.TOEIC || {};
       state.regProfile = { ...(state.regProfile || {}), ...patch };
       save();
     },
+    updateResume(patch) {
+      const cur = mergeResume(state.resume);
+      state.resume = {
+        ...cur,
+        ...patch,
+        vocabPositions: patch.vocabPositions ? { ...cur.vocabPositions, ...patch.vocabPositions } : cur.vocabPositions,
+        p5Positions: patch.p5Positions ? { ...cur.p5Positions, ...patch.p5Positions } : cur.p5Positions,
+        updatedAt: Date.now()
+      };
+      save();
+    },
     getSyncPayload() {
       const copy = { ...state };
       delete copy.regProfile; // Keep personal registration details strictly local
@@ -129,11 +199,18 @@ window.TOEIC = window.TOEIC || {};
       if (!parsed || typeof parsed !== 'object') return;
       const base = defaultState();
       const localReg = state.regProfile || base.regProfile;
+      const localResume = mergeResume(state.resume);
+      const cloudResume = parsed.resume ? mergeResume(parsed.resume) : null;
+      const pickedResume =
+        cloudResume && (cloudResume.updatedAt || 0) >= (localResume.updatedAt || 0)
+          ? cloudResume
+          : localResume;
       state = {
         ...base,
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) },
-        regProfile: localReg
+        regProfile: localReg,
+        resume: pickedResume
       };
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -209,7 +286,8 @@ window.TOEIC = window.TOEIC || {};
       state = {
         ...base,
         ...parsed,
-        settings: { ...base.settings, ...(parsed.settings || {}) }
+        settings: { ...base.settings, ...(parsed.settings || {}) },
+        resume: mergeResume(parsed.resume)
       };
       save();
     },
