@@ -99,6 +99,7 @@ window.TOEIC = window.TOEIC || {};
       mistakes: {}, // qId -> { id, section, label, addedAt }
       mockHistory: [], // [{ date, score990, listeningPct, readingPct, correct, total }]
       dailyLog: {}, // 'YYYY-MM-DD' -> { actions: n, vocab: n, grammar: n, listening: n, reading: n }
+      activityLog: [], // [{ ts, kind, id, section, title, sub, ok, level }]
       resume: defaultResume(),
       streak: 0,
       lastStudyDate: null
@@ -121,6 +122,7 @@ window.TOEIC = window.TOEIC || {};
         mistakes: parsed.mistakes || {},
         mockHistory: Array.isArray(parsed.mockHistory) ? parsed.mockHistory : [],
         dailyLog: parsed.dailyLog || {},
+        activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
         resume: mergeResume(parsed.resume)
       };
     } catch (e) {
@@ -161,6 +163,12 @@ window.TOEIC = window.TOEIC || {};
       }
       state.lastStudyDate = t;
     }
+  }
+
+  function pushActivity(entry) {
+    if (!Array.isArray(state.activityLog)) state.activityLog = [];
+    state.activityLog.unshift({ ts: Date.now(), ...entry });
+    if (state.activityLog.length > 120) state.activityLog.length = 120;
   }
 
   window.TOEIC.store = {
@@ -210,6 +218,7 @@ window.TOEIC = window.TOEIC || {};
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) },
         regProfile: localReg,
+        activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : (Array.isArray(state.activityLog) ? state.activityLog : []),
         resume: pickedResume
       };
       try {
@@ -219,7 +228,7 @@ window.TOEIC = window.TOEIC || {};
       }
       // Do not trigger auto-push loop; notify UI only if needed
     },
-    setVocabLevel(id, level) {
+    setVocabLevel(id, level, meta) {
       const cur = state.vocabStatus[id] || { level: 0, starred: false, reviews: 0 };
       state.vocabStatus[id] = {
         ...cur,
@@ -227,6 +236,18 @@ window.TOEIC = window.TOEIC || {};
         reviews: (cur.reviews || 0) + 1,
         lastSeen: Date.now()
       };
+      const vocabItem = (window.TOEIC && Array.isArray(window.TOEIC.VOCAB))
+        ? window.TOEIC.VOCAB.find((v) => v.id === id)
+        : null;
+      pushActivity({
+        kind: 'vocab',
+        id,
+        section: (meta && meta.section) || (vocabItem ? vocabItem.category : '核心單字'),
+        title: (meta && meta.word) || (vocabItem ? vocabItem.word : id),
+        sub: (meta && meta.meaning) || (vocabItem ? vocabItem.meaning : ''),
+        level,
+        ok: level >= 2
+      });
       bumpDaily('vocab');
       save();
     },
@@ -238,17 +259,28 @@ window.TOEIC = window.TOEIC || {};
     },
     recordAnswer(qId, isCorrect, meta) {
       const prev = state.answered[qId] || { correct: false, count: 0 };
-      state.answered[qId] = { correct: isCorrect, count: prev.count + 1 };
+      const now = Date.now();
+      state.answered[qId] = { correct: isCorrect, count: prev.count + 1, lastSeen: now };
       if (!isCorrect && meta) {
         state.mistakes[qId] = {
           id: qId,
           section: meta.section,
           label: meta.label || qId,
           payload: meta.payload || null,
-          addedAt: Date.now()
+          addedAt: now
         };
       }
-      bumpDaily(meta && meta.dailyKind ? meta.dailyKind : 'grammar');
+      const kind = meta && meta.dailyKind ? meta.dailyKind : 'grammar';
+      const rawTitle = (meta && meta.payload && meta.payload.stem) || (meta && meta.label) || qId;
+      pushActivity({
+        kind,
+        id: qId,
+        section: (meta && meta.section) || kind,
+        title: String(rawTitle).slice(0, 88),
+        sub: '',
+        ok: !!isCorrect
+      });
+      bumpDaily(kind);
       save();
     },
     removeMistake(qId) {
@@ -279,9 +311,21 @@ window.TOEIC = window.TOEIC || {};
       state.mockHistory = [];
       save();
     },
+    clearActivityLog() {
+      state.activityLog = [];
+      save();
+    },
     addMockResult(res) {
       state.mockHistory.unshift({ ...res, date: new Date().toISOString() });
       if (state.mockHistory.length > 20) state.mockHistory.length = 20;
+      pushActivity({
+        kind: 'mock',
+        id: `mock_${Date.now()}`,
+        section: '計時模考',
+        title: `預估 ${res.score990} 分（聽力 ${res.estL} / 閱讀 ${res.estR}）`,
+        sub: `答對 ${res.correct} / ${res.total} 題`,
+        ok: res.score990 >= 730
+      });
       bumpDaily('grammar');
       save();
     },
@@ -311,6 +355,7 @@ window.TOEIC = window.TOEIC || {};
         ...base,
         ...parsed,
         settings: { ...base.settings, ...(parsed.settings || {}) },
+        activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
         resume: mergeResume(parsed.resume)
       };
       save();
