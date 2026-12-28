@@ -14,7 +14,7 @@
   <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png?v=9" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png?v=9" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=9" />
-  <link rel="stylesheet" href="css/styles.css?v=22" />
+  <link rel="stylesheet" href="css/styles.css?v=23" />
   <script>
     (function () {
       try {
@@ -84,10 +84,6 @@
           <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/></svg></span>
           <span class="nav-label">計時模考</span>
         </button>
-        <button class="nav-item" data-view="history">
-          <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span>
-          <span class="nav-label">練習紀錄</span>
-        </button>
         <button class="nav-item" data-view="register">
           <span class="nav-icon" aria-hidden="true"><svg class="ui-ic" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span>
           <span class="nav-label">線上報名快捷</span>
@@ -100,9 +96,9 @@
       </nav>
 
       <div class="sidebar-footer">
-        <div class="mini-goal">
+        <div class="mini-goal mini-goal-clickable" data-open-progress="today" role="button" tabindex="0" title="點擊查看今日練了什麼">
           <div class="mini-goal-top">
-            <span>今日進度</span>
+            <span>今日進度 ▾</span>
             <span id="sidebar-daily-pct">0%</span>
           </div>
           <div class="progress-track">
@@ -197,9 +193,9 @@
   <script src="js/data-listening-extra.js?v=18"></script>
   <script src="js/data-reading.js"></script>
   <script src="js/data-reading-extra.js?v=18"></script>
-  <script src="js/store.js?v=22"></script>
+  <script src="js/store.js?v=23"></script>
   <script src="js/cloud.js?v=10"></script>
   <script src="js/speech.js?v=10"></script>
-  <script src="js/app.js?v=22"></script>
+  <script src="js/app.js?v=23"></script>
 </body>
 </html>

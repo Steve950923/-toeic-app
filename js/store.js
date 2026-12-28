@@ -92,7 +92,8 @@ window.TOEIC = window.TOEIC || {};
         email: '',
         phone: '',
         city: '台北市',
-        address: ''
+        address: '',
+        checklist: [false, false, false]
       },
       vocabStatus: {}, // id -> { level: 0..3 (0=new,1=hard,2=ok,3=mastered), starred: bool, reviews: n, lastSeen: ts }
       answered: {}, // qId -> { correct: bool, count: n }

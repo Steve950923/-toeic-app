@@ -1795,6 +1795,17 @@ button, input, select, textarea {
   border: 1px solid var(--border);
   border-radius: 14px;
   box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.study-progress-bar:hover {
+  border-color: var(--primary);
+  box-shadow: var(--shadow);
+}
+
+.study-progress-bar:active {
+  transform: scale(0.992);
 }
 
 .study-progress-bar.sp-wide {
@@ -1826,6 +1837,13 @@ button, input, select, textarea {
 .sp-label strong {
   color: var(--text);
   font-weight: 800;
+}
+
+.sp-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-left: 4px;
 }
 
 .sp-right {
@@ -1875,9 +1893,57 @@ button, input, select, textarea {
 
 .qa-progress {
   margin-top: 2px;
+  padding: 6px 8px;
+  margin-left: -8px;
+  margin-right: -8px;
+  margin-bottom: -4px;
+  border-radius: 10px;
   display: flex;
   flex-direction: column;
   gap: 5px;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.qa-progress:hover {
+  background: var(--primary-soft);
+}
+
+.stat-progress-hit {
+  padding: 6px 8px;
+  margin: 0 -8px -4px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.stat-progress-hit:hover {
+  background: var(--primary-soft);
+}
+
+.mini-goal-clickable {
+  padding: 8px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.mini-goal-clickable:hover {
+  background: var(--surface-2);
+}
+
+.progress-drawer-sheet {
+  width: min(560px, 100%);
+  max-height: 82dvh;
+}
+
+.progress-drawer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-height: 56dvh;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .qa-progress-meta {

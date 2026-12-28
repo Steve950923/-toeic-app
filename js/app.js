@@ -11,7 +11,6 @@
     listening: '多口音聽力 Part 1–4',
     reading: '商業閱讀 Part 7',
     mock: '計時模擬小考',
-    history: '練習紀錄（我都練了什麼）',
     register: '多益線上報名快捷助手',
     review: '帳號、同步 & 錯題設定'
   };
@@ -61,8 +60,8 @@
     rIndex: 0,
     rAnswers: {},
     rSubmitted: false,
-    // History
-    historyTab: 'recent', // recent | vocab | grammar | listening | reading | mock
+    // Progress Detail Drawer (opened when tapping any progress bar)
+    progressDrawer: null,
     // Mock Test
     mockActive: false,
     mockFinished: false,
@@ -267,9 +266,9 @@
     const isResettable = typeof canReset === 'boolean' ? canReset : done > 0;
     const cls = size === 'wide' ? 'sp-wide' : size === 'narrow' ? 'sp-narrow' : '';
     return `
-      <div class="study-progress-bar ${cls}">
+      <div class="study-progress-bar ${cls}" data-open-progress="${esc(resetKey)}" role="button" tabindex="0" title="點擊查看已練過的項目">
         <div class="sp-top">
-          <span class="sp-label"><strong>${esc(label)}</strong> · ${esc(detail)}</span>
+          <span class="sp-label"><strong>${esc(label)}</strong> · ${esc(detail)}<span class="sp-hint">▾</span></span>
           <div class="sp-right">
             <span class="sp-pct">${pct}%</span>
             <button class="sp-reset-btn" type="button" data-reset-progress="${esc(resetKey)}" ${isResettable ? '' : 'disabled'} title="將此項目進度清零">↺ ${esc(resetLabel)}</button>
@@ -280,6 +279,33 @@
         </div>
       </div>
     `;
+  }
+
+  function copyText(text, successMsg) {
+    const val = String(text == null ? '' : text);
+    if (!val) return;
+    const fallback = () => {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = val;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(ok ? successMsg : '此瀏覽器不支援自動複製，請手動選取複製');
+      } catch (e) {
+        toast('此瀏覽器不支援自動複製，請手動選取複製');
+      }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(val).then(() => toast(successMsg)).catch(fallback);
+    } else {
+      fallback();
+    }
   }
 
   // ---------- Helpers ----------
@@ -374,7 +400,7 @@
     const shortNames = {
       dashboard: '總覽', vocab: '單字', grammar: '文法',
       listening: '聽力', reading: '閱讀', mock: '模考',
-      history: '紀錄', register: '報名', review: '帳號'
+      register: '報名', review: '帳號'
     };
     const backBtn = document.getElementById('topbar-back-btn');
     const backLbl = document.getElementById('topbar-back-label');
@@ -409,6 +435,7 @@
     ui.isPlayingAudio = false;
     ui.speakingLine = -1;
     ui.openMenu = null;
+    ui.progressDrawer = null;
     ui.view = view;
     if (RESUMABLE_VIEWS.includes(view)) {
       persistResume();
@@ -451,7 +478,7 @@
     const shortNames = {
       dashboard: '總覽', vocab: '單字', grammar: '文法',
       listening: '聽力', reading: '閱讀', mock: '模考',
-      history: '紀錄', register: '報名', review: '帳號'
+      register: '報名', review: '帳號'
     };
 
     let active = false;
@@ -491,7 +518,7 @@
 
     document.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
-      if (ui.openMenu) return;
+      if (ui.openMenu || ui.progressDrawer) return;
       if (isInsideScrollableOrInput(e.target)) return;
       backTarget = getBackTarget();
       nextTarget = getNextView();
@@ -629,8 +656,7 @@
             <div class="hero-kicker">TARGET ${s.settings.targetScore}+ · ${esc(s.settings.examDate)}</div>
             <h1 class="hero-title">1/31 多益衝刺</h1>
             <div class="hero-actions">
-              <button class="hero-btn-light" data-jump="history">練習紀錄</button>
-              <button class="hero-btn-ghost" data-jump="register">線上報名 ↗</button>
+              <button class="hero-btn-light" data-jump="register">線上報名 ↗</button>
               <button class="hero-btn-ghost" data-jump="review">${c.user ? esc(s.settings.profileName || c.user.email.split('@')[0]) : '帳號同步'}</button>
             </div>
           </div>
@@ -651,17 +677,21 @@
         <div class="card stat-card stat-clickable" data-stat-action="goal" role="button" tabindex="0">
           <div class="stat-label"><span>今日目標</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${prog.actions} <span style="font-size:15px;color:var(--text-muted)">/ ${prog.goal}</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${prog.pct}%"></div></div>
+          <div class="stat-progress-hit" data-open-progress="today" title="點擊查看今日練了什麼">
+            <div class="progress-track"><div class="progress-fill" style="width:${prog.pct}%"></div></div>
+          </div>
         </div>
         <div class="card stat-card stat-clickable" data-stat-action="vocab" role="button" tabindex="0">
           <div class="stat-label"><span>單字精熟</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${masteredVocab} <span style="font-size:15px;color:var(--text-muted)">/ ${totalVocab}</span></div>
-          <div class="progress-track"><div class="progress-fill" style="width:${Math.round((masteredVocab / totalVocab) * 100)}%"></div></div>
+          <div class="stat-progress-hit" data-open-progress="vocab_all" title="點擊查看已練單字">
+            <div class="progress-track"><div class="progress-fill" style="width:${Math.round((masteredVocab / totalVocab) * 100)}%"></div></div>
+          </div>
         </div>
         <div class="card stat-card stat-clickable" data-stat-action="accuracy" role="button" tabindex="0">
           <div class="stat-label"><span>正確率</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${totalDone ? accuracy + '%' : '--'}</div>
-          <div class="stat-sub">${totalDone} 題 · 查看練習明細</div>
+          <div class="stat-sub">${totalDone} 題 · 查看作答明細</div>
         </div>
         <div class="card stat-card stat-clickable" data-stat-action="mistakes" role="button" tabindex="0">
           <div class="stat-label"><span>錯題本</span><span class="stat-arrow">›</span></div>
@@ -670,28 +700,13 @@
         </div>
       </div>
 
-      <div class="card stat-clickable" data-jump="history" role="button" tabindex="0" style="margin-bottom:18px;padding:15px 18px">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-          <div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px">今日練了什麼 <span style="color:var(--text-muted);font-weight:600;font-size:13px">（共 ${prog.actions} 次）</span></div>
-            <div class="daily-breakdown">
-              <span>單字 ${prog.vocab || 0}</span>
-              <span>· 文法 ${prog.grammar || 0}</span>
-              <span>· 聽力 ${prog.listening || 0}</span>
-              <span>· 閱讀 ${prog.reading || 0}</span>
-            </div>
-          </div>
-          <span class="btn-secondary btn-sm">查看全部明細 ›</span>
-        </div>
-      </div>
-
       <div class="grid-3" style="margin-bottom:18px">
         <div class="card quick-action-card" data-jump="vocab">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">${totalVocab} 詞</span></div>
           <div style="font-weight:800;font-size:16.5px">核心單字</div>
           <div style="font-size:12.5px;color:var(--text-muted)">閃卡 · 測驗 · 聽寫</div>
-          <div class="qa-progress">
-            <div class="qa-progress-meta"><span>已練 ${reviewedVocab} / ${totalVocab}</span><span>${vocabReviewedPct}%</span></div>
+          <div class="qa-progress" data-open-progress="vocab_all" title="點擊查看已練過的單字">
+            <div class="qa-progress-meta"><span>已練 ${reviewedVocab} / ${totalVocab} ▾</span><span>${vocabReviewedPct}%</span></div>
             <div class="progress-track sp-track"><div class="progress-fill" style="width:${vocabReviewedPct}%"></div></div>
           </div>
         </div>
@@ -699,8 +714,8 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.pen}</div><span class="badge badge-accent">Part 5–6</span></div>
           <div style="font-weight:800;font-size:16.5px">文法填空</div>
           <div style="font-size:12.5px;color:var(--text-muted)">高頻考點 · 短文克漏字</div>
-          <div class="qa-progress">
-            <div class="qa-progress-meta"><span>已作答 ${grammarDone} / ${grammarTotal}</span><span>${grammarPct}%</span></div>
+          <div class="qa-progress" data-open-progress="grammar_all" title="點擊查看已練過的文法題">
+            <div class="qa-progress-meta"><span>已作答 ${grammarDone} / ${grammarTotal} ▾</span><span>${grammarPct}%</span></div>
             <div class="progress-track sp-track"><div class="progress-fill" style="width:${grammarPct}%"></div></div>
           </div>
         </div>
@@ -708,8 +723,8 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.headphones}</div><span class="badge badge-warning">Part 1–4</span></div>
           <div style="font-weight:800;font-size:16.5px">多口音聽力</div>
           <div style="font-size:12.5px;color:var(--text-muted)">US · UK · AU · CA</div>
-          <div class="qa-progress">
-            <div class="qa-progress-meta"><span>已作答 ${listenDone} / ${listenTotal}</span><span>${listenPct}%</span></div>
+          <div class="qa-progress" data-open-progress="listening_all" title="點擊查看已練過的聽力題">
+            <div class="qa-progress-meta"><span>已作答 ${listenDone} / ${listenTotal} ▾</span><span>${listenPct}%</span></div>
             <div class="progress-track sp-track"><div class="progress-fill" style="width:${listenPct}%"></div></div>
           </div>
         </div>
@@ -717,8 +732,8 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.doc}</div><span class="badge badge-success">Part 7</span></div>
           <div style="font-weight:800;font-size:16.5px">商務閱讀</div>
           <div style="font-size:12.5px;color:var(--text-muted)">單篇 · 對話 · 雙篇比對</div>
-          <div class="qa-progress">
-            <div class="qa-progress-meta"><span>已作答 ${rProg.doneQ} / ${rProg.totalQ}</span><span>${readingPct}%</span></div>
+          <div class="qa-progress" data-open-progress="reading_p7" title="點擊查看已練過的閱讀組">
+            <div class="qa-progress-meta"><span>已作答 ${rProg.doneQ} / ${rProg.totalQ} ▾</span><span>${readingPct}%</span></div>
             <div class="progress-track sp-track"><div class="progress-fill" style="width:${readingPct}%"></div></div>
           </div>
         </div>
@@ -726,8 +741,8 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.timer}</div><span class="badge badge-primary">15 min</span></div>
           <div style="font-weight:800;font-size:16.5px">計時模考</div>
           <div style="font-size:12.5px;color:var(--text-muted)">聽讀混合 · 990 落點</div>
-          <div class="qa-progress">
-            <div class="qa-progress-meta"><span>已完成 ${s.mockHistory.length} / ${mockTarget} 回</span><span>${mockPct}%</span></div>
+          <div class="qa-progress" data-open-progress="mock_history" title="點擊查看已完成模考">
+            <div class="qa-progress-meta"><span>已完成 ${s.mockHistory.length} / ${mockTarget} 回 ▾</span><span>${mockPct}%</span></div>
             <div class="progress-track sp-track"><div class="progress-fill" style="width:${mockPct}%"></div></div>
           </div>
         </div>
@@ -1725,7 +1740,7 @@
     }
 
     if (ui.mockFinished) {
-      const latest = store.get().mockHistory[0];
+      const latest = store.get().mockHistory[0] || { score990: 0, estL: 0, estR: 0, correct: 0, total: ui.mockItems.length };
       return `
         <div class="page-head">
           <div>
@@ -1735,22 +1750,7 @@
           <button class="btn-primary" id="mock-start">再考一回</button>
         </div>
 
-        <div class="card stat-clickable" data-jump="history" role="button" tabindex="0" style="margin-bottom:18px;padding:15px 18px">
-        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px">
-          <div>
-            <div style="font-weight:800;font-size:15px;margin-bottom:4px">今日練了什麼 <span style="color:var(--text-muted);font-weight:600;font-size:13px">（共 ${prog.actions} 次）</span></div>
-            <div class="daily-breakdown">
-              <span>單字 ${prog.vocab || 0}</span>
-              <span>· 文法 ${prog.grammar || 0}</span>
-              <span>· 聽力 ${prog.listening || 0}</span>
-              <span>· 閱讀 ${prog.reading || 0}</span>
-            </div>
-          </div>
-          <span class="btn-secondary btn-sm">查看全部明細 ›</span>
-        </div>
-      </div>
-
-      <div class="grid-3" style="margin-bottom:18px">
+        <div class="grid-3" style="margin-bottom:18px">
           <div class="card stat-card"><div class="stat-label">預估總分 (滿分 990)</div><div class="stat-value" style="color:var(--primary)">${latest.score990}</div></div>
           <div class="card stat-card"><div class="stat-label">預估聽力 / 閱讀</div><div class="stat-value">${latest.estL} / ${latest.estR}</div></div>
           <div class="card stat-card"><div class="stat-label">答對題數</div><div class="stat-value">${latest.correct} / ${latest.total}</div></div>
@@ -1941,15 +1941,20 @@
       <details class="clean-details">
         <summary>報名前檢核清單</summary>
         <div style="display:flex;flex-direction:column;gap:8px">
-          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>2 吋白底證件照 JPG（531×709 px 以上）</span></label>
-          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>有效身分證正本（或效期內護照）</span></label>
-          <label class="checklist-item"><input type="checkbox" style="margin-top:3px" /><span>英文姓名與護照拼音完全一致</span></label>
+          ${[
+            '2 吋白底證件照 JPG（531×709 px 以上）',
+            '有效身分證正本（或效期內護照）',
+            '英文姓名與護照拼音完全一致'
+          ].map((lbl, ci) => {
+            const checked = Array.isArray(reg.checklist) && !!reg.checklist[ci];
+            return `<label class="checklist-item"><input type="checkbox" data-reg-check="${ci}" ${checked ? 'checked' : ''} style="margin-top:3px" /><span>${lbl}</span></label>`;
+          }).join('')}
         </div>
       </details>
     `;
   }
 
-  // ---------- 6C. PRACTICE HISTORY ("我都練了什麼") ----------
+  // ---------- 6C. PROGRESS BAR DETAIL DRAWER ("按進度條看我都練了什麼") ----------
   function formatTimeShort(ts) {
     if (!ts) return '先前練習';
     const d = new Date(ts);
@@ -1965,124 +1970,13 @@
     return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
   }
 
-  function renderHistory() {
+  function renderProgressDrawer() {
+    const key = ui.progressDrawer;
+    if (!key) return '';
+
     const s = store.get();
-    const prog = store.getTodayProgress();
     const vs = s.vocabStatus || {};
     const ans = s.answered || {};
-
-    // Practiced Vocab
-    const practicedVocab = T.VOCAB
-      .filter((v) => vs[v.id] && (vs[v.id].reviews > 0 || vs[v.id].level > 0))
-      .map((v) => ({ ...v, st: vs[v.id] }))
-      .sort((a, b) => (b.st.lastSeen || 0) - (a.st.lastSeen || 0));
-    const vocabMastered = practicedVocab.filter((v) => v.st.level === 3).length;
-    const vocabOk = practicedVocab.filter((v) => v.st.level === 2).length;
-    const vocabHard = practicedVocab.filter((v) => v.st.level === 1).length;
-
-    // Practiced Grammar
-    const practicedP5 = T.GRAMMAR_PART5
-      .filter((q) => !!ans[q.id])
-      .map((q) => ({ ...q, rec: ans[q.id] }))
-      .sort((a, b) => (b.rec.lastSeen || 0) - (a.rec.lastSeen || 0));
-
-    const practicedP6 = T.GRAMMAR_PART6
-      .map((p6, idx) => {
-        const doneQs = p6.questions.filter((_, qi) => !!ans[`${p6.id}_${qi}`]);
-        const rightQs = p6.questions.filter((_, qi) => ans[`${p6.id}_${qi}`] && ans[`${p6.id}_${qi}`].correct);
-        const lastSeen = p6.questions.reduce((mx, _, qi) => Math.max(mx, (ans[`${p6.id}_${qi}`] && ans[`${p6.id}_${qi}`].lastSeen) || 0), 0);
-        return { p6, idx, done: doneQs.length, right: rightQs.length, total: p6.questions.length, lastSeen };
-      })
-      .filter((x) => x.done > 0);
-
-    // Practiced Listening
-    const practicedL1 = T.LISTENING_PART1
-      .map((it, idx) => ({ it, idx, rec: ans[it.id] }))
-      .filter((x) => !!x.rec);
-    const practicedL2 = T.LISTENING_PART2
-      .map((it, idx) => ({ it, idx, rec: ans[it.id] }))
-      .filter((x) => !!x.rec);
-    const practicedL3 = T.LISTENING_PART3
-      .map((it, idx) => {
-        const done = it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length;
-        const right = it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length;
-        return { it, idx, done, right, total: it.questions.length };
-      })
-      .filter((x) => x.done > 0);
-    const practicedL4 = T.LISTENING_PART4
-      .map((it, idx) => {
-        const done = it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length;
-        const right = it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length;
-        return { it, idx, done, right, total: it.questions.length };
-      })
-      .filter((x) => x.done > 0);
-    const totalListenPracticed = practicedL1.length + practicedL2.length + practicedL3.length + practicedL4.length;
-
-    // Practiced Reading
-    const practicedR7 = T.READING_PART7
-      .map((it, idx) => {
-        const done = it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length;
-        const right = it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length;
-        return { it, idx, done, right, total: it.questions.length };
-      })
-      .filter((x) => x.done > 0);
-
-    // Overall answered stats
-    const answeredEntries = Object.values(ans);
-    const totalAnswered = answeredEntries.length;
-    const totalCorrect = answeredEntries.filter((x) => x.correct).length;
-    const accPct = totalAnswered ? Math.round((totalCorrect / totalAnswered) * 100) : 0;
-
-    // Daily log (latest 7 active days)
-    const dailyRows = Object.entries(s.dailyLog || {})
-      .filter(([, v]) => v && v.actions > 0)
-      .sort((a, b) => (a[0] < b[0] ? 1 : -1))
-      .slice(0, 7);
-    const goal = Math.max(5, Number(s.settings.dailyGoal) || 20);
-
-    // Build Recent Timeline (use activityLog, or synthesize from existing records if empty)
-    let recentItems = Array.isArray(s.activityLog) ? s.activityLog.slice() : [];
-    const usingFallbackTimeline = recentItems.length === 0;
-    if (usingFallbackTimeline) {
-      practicedVocab.slice(0, 25).forEach((v) => {
-        recentItems.push({
-          ts: v.st.lastSeen || 0,
-          kind: 'vocab',
-          id: v.id,
-          section: v.category,
-          title: v.word,
-          sub: v.meaning,
-          level: v.st.level,
-          ok: v.st.level >= 2
-        });
-      });
-      practicedP5.slice(0, 20).forEach((q) => {
-        recentItems.push({
-          ts: q.rec.lastSeen || 0,
-          kind: 'grammar',
-          id: q.id,
-          section: `Part 5 (${q.topic})`,
-          title: q.stem,
-          sub: '',
-          ok: q.rec.correct
-        });
-      });
-      (s.mockHistory || []).slice(0, 5).forEach((h) => {
-        recentItems.push({
-          ts: new Date(h.date).getTime() || 0,
-          kind: 'mock',
-          id: 'mock',
-          section: '計時模考',
-          title: `預估 ${h.score990} 分（聽力 ${h.estL} / 閱讀 ${h.estR}）`,
-          sub: `答對 ${h.correct}/${h.total} 題`,
-          ok: h.score990 >= 730
-        });
-      });
-      recentItems.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    }
-
-    const totalGrammarPracticed = practicedP5.length + practicedP6.length;
-    const mockHist = s.mockHistory || [];
 
     const vocabLevelTag = (lv) => {
       if (lv === 3) return '<span class="badge badge-success">精熟</span>';
@@ -2091,389 +1985,337 @@
       return '<span class="badge">已看過</span>';
     };
 
-    const jumpBtnForActivity = (act) => {
-      if (act.kind === 'vocab' && act.id) {
-        return `<button class="btn-ghost btn-sm" data-jump-vocab-id="${esc(act.id)}">前往</button>`;
-      }
-      if (act.id && T.GRAMMAR_PART5.some((q) => q.id === act.id)) {
-        return `<button class="btn-ghost btn-sm" data-jump-p5-id="${esc(act.id)}">前往</button>`;
-      }
-      const p6Idx = T.GRAMMAR_PART6.findIndex((p6) => act.id && act.id.startsWith(p6.id + '_'));
-      if (p6Idx !== -1) {
-        return `<button class="btn-ghost btn-sm" data-jump-p6-idx="${p6Idx}">前往</button>`;
-      }
-      const l1Idx = T.LISTENING_PART1.findIndex((it) => it.id === act.id);
-      if (l1Idx !== -1) return `<button class="btn-ghost btn-sm" data-jump-listen="part1:${l1Idx}">前往</button>`;
-      const l2Idx = T.LISTENING_PART2.findIndex((it) => it.id === act.id);
-      if (l2Idx !== -1) return `<button class="btn-ghost btn-sm" data-jump-listen="part2:${l2Idx}">前往</button>`;
-      const l3Idx = T.LISTENING_PART3.findIndex((it) => act.id && act.id.startsWith(it.id + '_'));
-      if (l3Idx !== -1) return `<button class="btn-ghost btn-sm" data-jump-listen="part3:${l3Idx}">前往</button>`;
-      const l4Idx = T.LISTENING_PART4.findIndex((it) => act.id && act.id.startsWith(it.id + '_'));
-      if (l4Idx !== -1) return `<button class="btn-ghost btn-sm" data-jump-listen="part4:${l4Idx}">前往</button>`;
-      const rIdx = T.READING_PART7.findIndex((it) => act.id && act.id.startsWith(it.id + '_'));
-      if (rIdx !== -1) return `<button class="btn-ghost btn-sm" data-jump-r-idx="${rIdx}">前往</button>`;
+    const jumpBtnForId = (kind, id) => {
+      if (kind === 'vocab' && id) return `<button class="btn-secondary btn-sm" data-jump-vocab-id="${esc(id)}">前往</button>`;
+      if (id && T.GRAMMAR_PART5.some((q) => q.id === id)) return `<button class="btn-secondary btn-sm" data-jump-p5-id="${esc(id)}">前往</button>`;
+      const p6Idx = T.GRAMMAR_PART6.findIndex((p6) => id && id.startsWith(p6.id + '_'));
+      if (p6Idx !== -1) return `<button class="btn-secondary btn-sm" data-jump-p6-idx="${p6Idx}">前往</button>`;
+      const l1Idx = T.LISTENING_PART1.findIndex((it) => it.id === id);
+      if (l1Idx !== -1) return `<button class="btn-secondary btn-sm" data-jump-listen="part1:${l1Idx}">前往</button>`;
+      const l2Idx = T.LISTENING_PART2.findIndex((it) => it.id === id);
+      if (l2Idx !== -1) return `<button class="btn-secondary btn-sm" data-jump-listen="part2:${l2Idx}">前往</button>`;
+      const l3Idx = T.LISTENING_PART3.findIndex((it) => id && id.startsWith(it.id + '_'));
+      if (l3Idx !== -1) return `<button class="btn-secondary btn-sm" data-jump-listen="part3:${l3Idx}">前往</button>`;
+      const l4Idx = T.LISTENING_PART4.findIndex((it) => id && id.startsWith(it.id + '_'));
+      if (l4Idx !== -1) return `<button class="btn-secondary btn-sm" data-jump-listen="part4:${l4Idx}">前往</button>`;
+      const rIdx = T.READING_PART7.findIndex((it) => id && id.startsWith(it.id + '_'));
+      if (rIdx !== -1) return `<button class="btn-secondary btn-sm" data-jump-r-idx="${rIdx}">前往</button>`;
       return '';
     };
 
-    let tabBody = '';
+    let title = '已練習內容';
+    let summaryHtml = '';
+    let listHtml = '';
 
-    if (ui.historyTab === 'recent') {
-      tabBody = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-          <div style="font-weight:800;font-size:15px">最近練習時間軸（${recentItems.length} 筆）</div>
-          ${(s.activityLog && s.activityLog.length) ? '<button class="sp-reset-btn" type="button" id="clear-activity-log">↺ 清零時間軸</button>' : ''}
-        </div>
-        ${!recentItems.length
-          ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒有練習紀錄，去刷幾張閃卡或題目就會自動出現在這裡！</div>'
-          : `<div style="display:flex;flex-direction:column;gap:10px">
-              ${recentItems.slice(0, 60).map((act) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-primary">${esc(act.section || act.kind)}</span>
-                      ${act.kind === 'vocab'
-                        ? vocabLevelTag(act.level)
-                        : `<span class="badge ${act.ok ? 'badge-success' : 'badge-danger'}">${act.kind === 'mock' ? '模考完成' : (act.ok ? '答對' : '答錯')}</span>`}
-                      <span class="history-time">${esc(formatTimeShort(act.ts))}</span>
-                    </div>
-                    <div class="history-title">${esc(act.title)}</div>
-                    ${act.sub ? `<div class="history-sub">${esc(act.sub)}</div>` : ''}
-                  </div>
-                  <div class="history-item-actions">
-                    ${jumpBtnForActivity(act)}
-                  </div>
+    if (key === 'vocab' || key === 'vocab_all') {
+      const scopeList = key === 'vocab_all'
+        ? T.VOCAB
+        : (ui.vocabFilter === 'starred'
+          ? getFilteredVocab()
+          : (ui.vocabCat === '全部' ? T.VOCAB : T.VOCAB.filter((v) => v.category === ui.vocabCat)));
+      const practiced = scopeList
+        .filter((v) => vs[v.id] && (vs[v.id].reviews > 0 || vs[v.id].level > 0))
+        .map((v) => ({ ...v, st: vs[v.id] }))
+        .sort((a, b) => (b.st.lastSeen || 0) - (a.st.lastSeen || 0));
+      const mast = practiced.filter((v) => v.st.level === 3).length;
+      const ok = practiced.filter((v) => v.st.level === 2).length;
+      const hard = practiced.filter((v) => v.st.level === 1).length;
+      title = key === 'vocab_all' || ui.vocabCat === '全部'
+        ? `已練過的單字（${practiced.length} / ${scopeList.length}）`
+        : `${ui.vocabCat} · 已練單字（${practiced.length} / ${scopeList.length}）`;
+      summaryHtml = `
+        <div class="filter-bar" style="margin-bottom:0">
+          <span class="badge badge-success">精熟 ${mast}</span>
+          <span class="badge badge-warning">普通 ${ok}</span>
+          <span class="badge badge-danger">不熟 ${hard}</span>
+        </div>`;
+      listHtml = !practiced.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">這個範圍還沒有練習過的單字，開始翻卡並點選熟練度就會出現在這裡！</div>'
+        : practiced.map((v) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <strong style="font-size:16.5px">${esc(v.word)}</strong>
+                  <span style="font-size:12px;color:var(--text-muted)">${esc(v.pos)}</span>
+                  ${vocabLevelTag(v.st.level)}
+                  <span class="history-time">練過 ${v.st.reviews || 1} 次</span>
                 </div>
-              `).join('')}
-            </div>`
-        }
-      `;
-    } else if (ui.historyTab === 'vocab') {
-      const cats = T.VOCAB_CATEGORIES.filter((c) => c !== '全部');
-      tabBody = `
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">各商務主題進度</div>
-        <div class="cat-progress-grid" style="margin-bottom:16px">
-          ${cats.map((cat) => {
-            const items = T.VOCAB.filter((v) => v.category === cat);
-            const done = items.filter((v) => vs[v.id] && vs[v.id].reviews > 0).length;
-            const mast = items.filter((v) => vs[v.id] && vs[v.id].level === 3).length;
-            const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-            return `
-              <div class="cat-progress-item">
-                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
-                  <span>${esc(cat)}</span>
-                  <span style="color:var(--primary)">${done}/${items.length}</span>
-                </div>
-                <div class="progress-track sp-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-                <div style="font-size:11.5px;color:var(--text-muted)">精熟 ${mast} 字</div>
+                <div class="history-sub" style="color:var(--text);font-weight:600">${esc(v.meaning)}</div>
               </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">已練過的單字（${practicedVocab.length} 字 · 精熟 ${vocabMastered} / 普通 ${vocabOk} / 不熟 ${vocabHard}）</div>
-        ${!practicedVocab.length
-          ? '<div style="color:var(--text-muted);font-size:14px">目前還沒有練過單字。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px">
-              ${practicedVocab.map((v) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <strong style="font-size:17px">${esc(v.word)}</strong>
-                      <span style="font-size:12.5px;color:var(--text-muted)">${esc(v.pos)}</span>
-                      ${vocabLevelTag(v.st.level)}
-                      <span class="badge">${esc(v.category)}</span>
-                      <span class="history-time">練過 ${v.st.reviews || 1} 次 · ${esc(formatTimeShort(v.st.lastSeen))}</span>
-                    </div>
-                    <div class="history-sub" style="color:var(--text);font-weight:600">${esc(v.meaning)}</div>
-                  </div>
-                  <div class="history-item-actions" style="flex-direction:row">
-                    <button class="btn-ghost btn-sm" data-speak="${esc(v.word)}">聽</button>
-                    <button class="btn-secondary btn-sm" data-jump-vocab-id="${esc(v.id)}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      `;
-    } else if (ui.historyTab === 'grammar') {
-      const topics = T.GRAMMAR_TOPICS.filter((tp) => tp !== '全部');
-      tabBody = `
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">Part 5 各考點進度</div>
-        <div class="cat-progress-grid" style="margin-bottom:16px">
-          ${topics.map((tp) => {
-            const items = T.GRAMMAR_PART5.filter((q) => q.topic === tp);
-            const done = items.filter((q) => !!ans[q.id]).length;
-            const right = items.filter((q) => ans[q.id] && ans[q.id].correct).length;
-            const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-            return `
-              <div class="cat-progress-item">
-                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
-                  <span>${esc(tp)}</span>
-                  <span style="color:var(--primary)">${done}/${items.length}</span>
-                </div>
-                <div class="progress-track sp-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-                <div style="font-size:11.5px;color:var(--text-muted)">答對 ${right} 題</div>
+              <div class="history-item-actions" style="flex-direction:row">
+                <button class="btn-ghost btn-sm" data-speak="${esc(v.word)}">聽</button>
+                <button class="btn-secondary btn-sm" data-jump-vocab-id="${esc(v.id)}">前往</button>
               </div>
-            `;
-          }).join('')}
+            </div>
+          `).join('');
+    } else if (key === 'grammar_p5') {
+      const scopeList = getFilteredP5();
+      const practiced = scopeList
+        .filter((q) => !!ans[q.id])
+        .map((q) => ({ ...q, rec: ans[q.id] }))
+        .sort((a, b) => (b.rec.lastSeen || 0) - (a.rec.lastSeen || 0));
+      const right = practiced.filter((q) => q.rec.correct).length;
+      title = ui.grammarTopic === '全部'
+        ? `Part 5 已練題目（${practiced.length} / ${scopeList.length}）`
+        : `Part 5 ${ui.grammarTopic}（${practiced.length} / ${scopeList.length}）`;
+      summaryHtml = `<div class="filter-bar" style="margin-bottom:0"><span class="badge badge-success">答對 ${right}</span><span class="badge badge-danger">曾答錯 ${practiced.length - right}</span></div>`;
+      listHtml = !practiced.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">這個考點還沒有作答過的題目。</div>'
+        : practiced.map((q) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <span class="badge badge-primary">${esc(q.topic)}</span>
+                  <span class="badge ${q.rec.correct ? 'badge-success' : 'badge-danger'}">${q.rec.correct ? '答對' : '曾答錯'}</span>
+                  <span class="history-time">作答 ${q.rec.count} 次</span>
+                </div>
+                <div class="history-title">${esc(q.stem)}</div>
+                <div class="history-sub">正解：${esc(q.options[q.answer])}</div>
+              </div>
+              <div class="history-item-actions">
+                <button class="btn-secondary btn-sm" data-jump-p5-id="${esc(q.id)}">前往</button>
+              </div>
+            </div>
+          `).join('');
+    } else if (key === 'grammar_p6') {
+      const rows = T.GRAMMAR_PART6.map((p6, idx) => {
+        const done = p6.questions.filter((_, qi) => !!ans[`${p6.id}_${qi}`]).length;
+        const right = p6.questions.filter((_, qi) => ans[`${p6.id}_${qi}`] && ans[`${p6.id}_${qi}`].correct).length;
+        return { p6, idx, done, right, total: p6.questions.length };
+      });
+      const doneSets = rows.filter((x) => x.done === x.total).length;
+      title = `Part 6 短文練習狀態（完成 ${doneSets} / ${rows.length} 篇）`;
+      listHtml = rows.map((x) => `
+        <div class="history-item">
+          <div class="history-item-main">
+            <div class="history-item-head">
+              <span class="badge badge-accent">第 ${x.idx + 1} 篇</span>
+              <span class="badge ${x.done === 0 ? '' : x.right === x.total ? 'badge-success' : 'badge-warning'}">${x.done === 0 ? '尚未作答' : `已作答 ${x.done}/${x.total} · 對 ${x.right} 題`}</span>
+            </div>
+            <div class="history-title">${esc(x.p6.title)}</div>
+          </div>
+          <div class="history-item-actions">
+            <button class="btn-secondary btn-sm" data-jump-p6-idx="${x.idx}">前往</button>
+          </div>
         </div>
-
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">已練過的 Part 5 單句題（${practicedP5.length} 題）</div>
-        ${!practicedP5.length
-          ? '<div style="color:var(--text-muted);font-size:14px;margin-bottom:14px">目前還沒有作答 Part 5 題目。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px;margin-bottom:16px">
-              ${practicedP5.map((q) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-primary">${esc(q.topic)}</span>
-                      <span class="badge ${q.rec.correct ? 'badge-success' : 'badge-danger'}">${q.rec.correct ? '答對' : '曾答錯'}</span>
-                      <span class="history-time">作答 ${q.rec.count} 次 · ${esc(formatTimeShort(q.rec.lastSeen))}</span>
-                    </div>
-                    <div class="history-title">${esc(q.stem)}</div>
-                    <div class="history-sub">正解：${esc(q.options[q.answer])}（${esc(q.rule)}）</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-p5-id="${esc(q.id)}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">已練過的 Part 6 短文（${practicedP6.length} / ${T.GRAMMAR_PART6.length} 篇）</div>
-        ${!practicedP6.length
-          ? '<div style="color:var(--text-muted);font-size:14px">目前還沒有作答 Part 6 短文。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px">
-              ${practicedP6.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-accent">Part 6 · 第 ${x.idx + 1} 篇</span>
-                      <span class="badge ${x.right === x.total ? 'badge-success' : 'badge-warning'}">答對 ${x.right} / ${x.total} 題</span>
-                    </div>
-                    <div class="history-title">${esc(x.p6.title)}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-p6-idx="${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      `;
-    } else if (ui.historyTab === 'listening') {
-      const l3Prog = countSetProgress(T.LISTENING_PART3, ans);
-      const l4Prog = countSetProgress(T.LISTENING_PART4, ans);
-      const lSummary = [
-        { name: 'Part 1 照片', done: practicedL1.length, total: T.LISTENING_PART1.length },
-        { name: 'Part 2 應答', done: practicedL2.length, total: T.LISTENING_PART2.length },
-        { name: 'Part 3 對話', done: l3Prog.doneQ, total: l3Prog.totalQ },
-        { name: 'Part 4 獨白', done: l4Prog.doneQ, total: l4Prog.totalQ }
+      `).join('');
+    } else if (key === 'grammar_all') {
+      const p5Practiced = T.GRAMMAR_PART5.filter((q) => !!ans[q.id]).map((q) => ({ ...q, rec: ans[q.id] })).sort((a, b) => (b.rec.lastSeen || 0) - (a.rec.lastSeen || 0));
+      const p6Practiced = T.GRAMMAR_PART6.map((p6, idx) => {
+        const done = p6.questions.filter((_, qi) => !!ans[`${p6.id}_${qi}`]).length;
+        const right = p6.questions.filter((_, qi) => ans[`${p6.id}_${qi}`] && ans[`${p6.id}_${qi}`].correct).length;
+        return { p6, idx, done, right, total: p6.questions.length };
+      }).filter((x) => x.done > 0);
+      title = `文法已練內容（Part 5：${p5Practiced.length} 題 · Part 6：${p6Practiced.length} 篇）`;
+      const items = [
+        ...p6Practiced.map((x) => `
+          <div class="history-item">
+            <div class="history-item-main">
+              <div class="history-item-head">
+                <span class="badge badge-accent">Part 6 · 第 ${x.idx + 1} 篇</span>
+                <span class="badge ${x.right === x.total ? 'badge-success' : 'badge-warning'}">答對 ${x.right}/${x.total}</span>
+              </div>
+              <div class="history-title">${esc(x.p6.title)}</div>
+            </div>
+            <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-p6-idx="${x.idx}">前往</button></div>
+          </div>
+        `),
+        ...p5Practiced.map((q) => `
+          <div class="history-item">
+            <div class="history-item-main">
+              <div class="history-item-head">
+                <span class="badge badge-primary">Part 5 · ${esc(q.topic)}</span>
+                <span class="badge ${q.rec.correct ? 'badge-success' : 'badge-danger'}">${q.rec.correct ? '答對' : '曾答錯'}</span>
+              </div>
+              <div class="history-title">${esc(q.stem)}</div>
+            </div>
+            <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-p5-id="${esc(q.id)}">前往</button></div>
+          </div>
+        `)
       ];
-      tabBody = `
-        <div class="cat-progress-grid" style="margin-bottom:16px">
-          ${lSummary.map((ls) => {
-            const pct = ls.total ? Math.round((ls.done / ls.total) * 100) : 0;
-            return `
-              <div class="cat-progress-item">
-                <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800">
-                  <span>${esc(ls.name)}</span>
-                  <span style="color:var(--primary)">${ls.done}/${ls.total}</span>
+      listHtml = items.length ? items.join('') : '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒有作答過文法題目。</div>';
+    } else if (key === 'listening_p1') {
+      const practiced = T.LISTENING_PART1.map((it, idx) => ({ it, idx, rec: ans[it.id] })).filter((x) => !!x.rec);
+      title = `Part 1 照片已練題目（${practiced.length} / ${T.LISTENING_PART1.length}）`;
+      listHtml = !practiced.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒有作答過 Part 1 題目。</div>'
+        : practiced.map((x) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <span class="badge badge-warning">第 ${x.idx + 1} 題</span>
+                  <span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span>
                 </div>
-                <div class="progress-track sp-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+                <div class="history-title">${esc(x.it.options[x.it.answer])}</div>
+                <div class="history-sub">${esc(x.it.optionsZh[x.it.answer])}</div>
               </div>
-            `;
-          }).join('')}
+              <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part1:${x.idx}">前往</button></div>
+            </div>
+          `).join('');
+    } else if (key === 'listening_p2') {
+      const practiced = T.LISTENING_PART2.map((it, idx) => ({ it, idx, rec: ans[it.id] })).filter((x) => !!x.rec);
+      title = `Part 2 應答已練題目（${practiced.length} / ${T.LISTENING_PART2.length}）`;
+      listHtml = !practiced.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒有作答過 Part 2 題目。</div>'
+        : practiced.map((x) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <span class="badge badge-warning">第 ${x.idx + 1} 題</span>
+                  <span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span>
+                </div>
+                <div class="history-title">${esc(x.it.question)}</div>
+                <div class="history-sub">${esc(x.it.questionZh)}</div>
+              </div>
+              <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part2:${x.idx}">前往</button></div>
+            </div>
+          `).join('');
+    } else if (key === 'listening_p3' || key === 'listening_p4') {
+      const isP3 = key === 'listening_p3';
+      const src = isP3 ? T.LISTENING_PART3 : T.LISTENING_PART4;
+      const rows = src.map((it, idx) => {
+        const done = it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length;
+        const right = it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length;
+        return { it, idx, done, right, total: it.questions.length };
+      });
+      title = `${isP3 ? 'Part 3 對話' : 'Part 4 獨白'}練習狀態（完成 ${rows.filter((x) => x.done === x.total).length} / ${rows.length} 組）`;
+      listHtml = rows.map((x) => `
+        <div class="history-item">
+          <div class="history-item-main">
+            <div class="history-item-head">
+              <span class="badge badge-warning">第 ${x.idx + 1} 組</span>
+              <span class="badge ${x.done === 0 ? '' : x.right === x.total ? 'badge-success' : 'badge-primary'}">${x.done === 0 ? '尚未作答' : `已作答 ${x.done}/${x.total} · 對 ${x.right} 題`}</span>
+            </div>
+            <div class="history-title">${esc(x.it.title)}</div>
+          </div>
+          <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="${isP3 ? 'part3' : 'part4'}:${x.idx}">前往</button></div>
         </div>
-
-        ${!totalListenPracticed
-          ? '<div style="color:var(--text-muted);font-size:14px">目前還沒有練過聽力題目。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px">
-              ${practicedL1.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-warning">Part 1 · 第 ${x.idx + 1} 題</span>
-                      <span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span>
-                      <span class="history-time">作答 ${x.rec.count} 次</span>
-                    </div>
-                    <div class="history-title">${esc(x.it.options[x.it.answer])}</div>
-                    <div class="history-sub">${esc(x.it.optionsZh[x.it.answer])}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-listen="part1:${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-              ${practicedL2.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-warning">Part 2 · 第 ${x.idx + 1} 題</span>
-                      <span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span>
-                      <span class="history-time">作答 ${x.rec.count} 次</span>
-                    </div>
-                    <div class="history-title">${esc(x.it.question)}</div>
-                    <div class="history-sub">${esc(x.it.questionZh)}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-listen="part2:${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-              ${practicedL3.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-warning">Part 3 · 第 ${x.idx + 1} 組</span>
-                      <span class="badge ${x.right === x.total ? 'badge-success' : 'badge-primary'}">答對 ${x.right} / ${x.total} 題</span>
-                    </div>
-                    <div class="history-title">${esc(x.it.title)}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-listen="part3:${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-              ${practicedL4.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-warning">Part 4 · 第 ${x.idx + 1} 組</span>
-                      <span class="badge ${x.right === x.total ? 'badge-success' : 'badge-primary'}">答對 ${x.right} / ${x.total} 題</span>
-                    </div>
-                    <div class="history-title">${esc(x.it.title)}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-listen="part4:${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      `;
-    } else if (ui.historyTab === 'reading') {
-      tabBody = `
-        <div style="font-weight:800;font-size:14.5px;margin-bottom:10px">已練過的 Part 7 閱讀文章組（${practicedR7.length} / ${T.READING_PART7.length} 組）</div>
-        ${!practicedR7.length
-          ? '<div style="color:var(--text-muted);font-size:14px">目前還沒有練過閱讀理解題組。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px">
-              ${practicedR7.map((x) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge badge-success">Part 7 · 第 ${x.idx + 1} 組</span>
-                      <span class="badge ${x.right === x.total ? 'badge-success' : 'badge-warning'}">答對 ${x.right} / ${x.total} 題</span>
-                    </div>
-                    <div class="history-title">${esc(x.it.title)}</div>
-                    <div class="history-sub">${esc(x.it.badge || '')}</div>
-                  </div>
-                  <div class="history-item-actions">
-                    <button class="btn-secondary btn-sm" data-jump-r-idx="${x.idx}">前往</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>`
-        }
-      `;
-    } else {
-      tabBody = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px">
-          <div style="font-weight:800;font-size:14.5px">計時模擬考紀錄（${mockHist.length} 回）</div>
-          <button class="btn-primary btn-sm" data-jump="mock">前往模考</button>
+      `).join('');
+    } else if (key === 'listening_all') {
+      const l1 = T.LISTENING_PART1.map((it, idx) => ({ it, idx, rec: ans[it.id] })).filter((x) => !!x.rec);
+      const l2 = T.LISTENING_PART2.map((it, idx) => ({ it, idx, rec: ans[it.id] })).filter((x) => !!x.rec);
+      const l3 = T.LISTENING_PART3.map((it, idx) => ({ it, idx, done: it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length, right: it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length, total: it.questions.length })).filter((x) => x.done > 0);
+      const l4 = T.LISTENING_PART4.map((it, idx) => ({ it, idx, done: it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length, right: it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length, total: it.questions.length })).filter((x) => x.done > 0);
+      title = `聽力已練內容（P1:${l1.length} · P2:${l2.length} · P3:${l3.length}組 · P4:${l4.length}組）`;
+      const items = [
+        ...l1.map((x) => `<div class="history-item"><div class="history-item-main"><div class="history-item-head"><span class="badge badge-warning">Part 1 · 第 ${x.idx + 1} 題</span><span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span></div><div class="history-title">${esc(x.it.options[x.it.answer])}</div></div><div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part1:${x.idx}">前往</button></div></div>`),
+        ...l2.map((x) => `<div class="history-item"><div class="history-item-main"><div class="history-item-head"><span class="badge badge-warning">Part 2 · 第 ${x.idx + 1} 題</span><span class="badge ${x.rec.correct ? 'badge-success' : 'badge-danger'}">${x.rec.correct ? '答對' : '曾答錯'}</span></div><div class="history-title">${esc(x.it.question)}</div></div><div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part2:${x.idx}">前往</button></div></div>`),
+        ...l3.map((x) => `<div class="history-item"><div class="history-item-main"><div class="history-item-head"><span class="badge badge-warning">Part 3 · 第 ${x.idx + 1} 組</span><span class="badge badge-primary">對 ${x.right}/${x.total}</span></div><div class="history-title">${esc(x.it.title)}</div></div><div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part3:${x.idx}">前往</button></div></div>`),
+        ...l4.map((x) => `<div class="history-item"><div class="history-item-main"><div class="history-item-head"><span class="badge badge-warning">Part 4 · 第 ${x.idx + 1} 組</span><span class="badge badge-primary">對 ${x.right}/${x.total}</span></div><div class="history-title">${esc(x.it.title)}</div></div><div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-listen="part4:${x.idx}">前往</button></div></div>`)
+      ];
+      listHtml = items.length ? items.join('') : '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒有作答過聽力題目。</div>';
+    } else if (key === 'reading_p7') {
+      const rows = T.READING_PART7.map((it, idx) => {
+        const done = it.questions.filter((_, qi) => !!ans[`${it.id}_${qi}`]).length;
+        const right = it.questions.filter((_, qi) => ans[`${it.id}_${qi}`] && ans[`${it.id}_${qi}`].correct).length;
+        return { it, idx, done, right, total: it.questions.length };
+      });
+      title = `Part 7 閱讀練習狀態（完成 ${rows.filter((x) => x.done === x.total).length} / ${rows.length} 組）`;
+      listHtml = rows.map((x) => `
+        <div class="history-item">
+          <div class="history-item-main">
+            <div class="history-item-head">
+              <span class="badge badge-success">第 ${x.idx + 1} 組</span>
+              <span class="badge ${x.done === 0 ? '' : x.right === x.total ? 'badge-success' : 'badge-warning'}">${x.done === 0 ? '尚未作答' : `已作答 ${x.done}/${x.total} · 對 ${x.right} 題`}</span>
+            </div>
+            <div class="history-title">${esc(x.it.title)}</div>
+          </div>
+          <div class="history-item-actions"><button class="btn-secondary btn-sm" data-jump-r-idx="${x.idx}">前往</button></div>
         </div>
-        ${!mockHist.length
-          ? '<div style="color:var(--text-muted);font-size:14px">尚未完成任何模擬小考。</div>'
-          : `<div style="display:flex;flex-direction:column;gap:9px">
-              ${mockHist.map((h) => `
-                <div class="history-item">
-                  <div class="history-item-main">
-                    <div class="history-item-head">
-                      <span class="badge ${h.score990 >= 860 ? 'badge-success' : h.score990 >= 730 ? 'badge-primary' : 'badge-warning'}">預估 ${h.score990} 分</span>
-                      <span class="history-time">${new Date(h.date).toLocaleString('zh-TW')}</span>
-                    </div>
-                    <div class="history-title">聽力 ${h.estL} 分 · 閱讀 ${h.estR} 分</div>
-                    <div class="history-sub">答對 ${h.correct} / ${h.total} 題</div>
-                  </div>
+      `).join('');
+    } else if (key === 'mock_active') {
+      const answeredCount = Object.keys(ui.mockAnswers).length;
+      title = `本回模考作答狀態（已作答 ${answeredCount} / ${ui.mockItems.length}）`;
+      listHtml = ui.mockItems.map((it, idx) => {
+        const picked = ui.mockAnswers[idx];
+        return `
+          <div class="history-item">
+            <div class="history-item-main">
+              <div class="history-item-head">
+                <span class="badge badge-primary">第 ${idx + 1} 題 · ${esc(it.part)}</span>
+                <span class="badge ${picked != null ? 'badge-success' : ''}">${picked != null ? `已選 (${'ABCD'[picked]})` : '未作答'}</span>
+              </div>
+              <div class="history-title">${esc(it.stem)}</div>
+            </div>
+            <div class="history-item-actions"><button class="btn-secondary btn-sm" data-mock-jump-close="${idx}">前往</button></div>
+          </div>
+        `;
+      }).join('');
+    } else if (key === 'mock_history') {
+      const hist = s.mockHistory || [];
+      title = `模考歷史紀錄（共 ${hist.length} 回）`;
+      listHtml = !hist.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">還沒完成過計時模考，開始第一回測測看實力吧！</div>'
+        : hist.map((h) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <span class="badge ${h.score990 >= 860 ? 'badge-success' : h.score990 >= 730 ? 'badge-primary' : 'badge-warning'}">預估 ${h.score990} 分</span>
+                  <span class="history-time">${new Date(h.date).toLocaleString('zh-TW')}</span>
                 </div>
-              `).join('')}
-            </div>`
-        }
-      `;
+                <div class="history-title">聽力 ${h.estL} 分 · 閱讀 ${h.estR} 分</div>
+                <div class="history-sub">答對 ${h.correct} / ${h.total} 題</div>
+              </div>
+            </div>
+          `).join('');
+    } else if (key === 'today' || key === 'all_answered') {
+      const prog = store.getTodayProgress();
+      let logs = Array.isArray(s.activityLog) ? s.activityLog.slice() : [];
+      if (!logs.length) {
+        T.VOCAB.filter((v) => vs[v.id] && vs[v.id].reviews > 0).slice(0, 20).forEach((v) => {
+          logs.push({ ts: vs[v.id].lastSeen || 0, kind: 'vocab', id: v.id, section: v.category, title: v.word, sub: v.meaning, level: vs[v.id].level, ok: vs[v.id].level >= 2 });
+        });
+        T.GRAMMAR_PART5.filter((q) => !!ans[q.id]).slice(0, 20).forEach((q) => {
+          logs.push({ ts: ans[q.id].lastSeen || 0, kind: 'grammar', id: q.id, section: `Part 5 (${q.topic})`, title: q.stem, sub: '', ok: ans[q.id].correct });
+        });
+        logs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      }
+      if (key === 'all_answered') {
+        logs = logs.filter((x) => x.kind !== 'vocab');
+        const ansList = Object.values(ans);
+        const rightCnt = ansList.filter((x) => x.correct).length;
+        title = `已作答題目明細（共 ${ansList.length} 題）`;
+        summaryHtml = `<div class="filter-bar" style="margin-bottom:0"><span class="badge badge-success">答對 ${rightCnt} 題</span><span class="badge badge-danger">答錯 ${ansList.length - rightCnt} 題</span></div>`;
+      } else {
+        title = `今日練了什麼（${prog.actions} / ${prog.goal}）`;
+        summaryHtml = `
+          <div class="filter-bar" style="margin-bottom:0">
+            <span class="badge badge-primary">單字 ${prog.vocab || 0}</span>
+            <span class="badge badge-accent">文法 ${prog.grammar || 0}</span>
+            <span class="badge badge-warning">聽力 ${prog.listening || 0}</span>
+            <span class="badge badge-success">閱讀 ${prog.reading || 0}</span>
+          </div>`;
+      }
+      listHtml = !logs.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">目前還沒有練習紀錄，開始刷題後就會自動顯示在這裡！</div>'
+        : logs.slice(0, 40).map((act) => `
+            <div class="history-item">
+              <div class="history-item-main">
+                <div class="history-item-head">
+                  <span class="badge badge-primary">${esc(act.section || act.kind)}</span>
+                  ${act.kind === 'vocab' ? vocabLevelTag(act.level) : `<span class="badge ${act.ok ? 'badge-success' : 'badge-danger'}">${act.kind === 'mock' ? '模考' : (act.ok ? '答對' : '答錯')}</span>`}
+                  <span class="history-time">${esc(formatTimeShort(act.ts))}</span>
+                </div>
+                <div class="history-title">${esc(act.title)}</div>
+                ${act.sub ? `<div class="history-sub">${esc(act.sub)}</div>` : ''}
+              </div>
+              <div class="history-item-actions">${jumpBtnForId(act.kind, act.id)}</div>
+            </div>
+          `).join('');
     }
 
     return `
-      <div class="page-head compact-mobile">
-        <div>
-          <h1 class="page-title">練習紀錄（我都練了什麼）</h1>
-          <p class="page-desc">檢視每日練習量、各科完成明細，點「前往」可直接跳回複習</p>
+      <div class="study-menu-backdrop" data-close-progress="1">
+        <div class="study-menu-sheet progress-drawer-sheet" data-stop-menu="1">
+          <div class="sheet-head">
+            <span>${esc(title)}</span>
+            <button class="btn-ghost btn-sm" type="button" data-close-progress="1">完成</button>
+          </div>
+          ${summaryHtml}
+          <div class="progress-drawer-list">
+            ${listHtml}
+          </div>
         </div>
-      </div>
-
-      <div class="grid-4" style="margin-bottom:16px">
-        <div class="card stat-card">
-          <div class="stat-label"><span>今日總練習</span></div>
-          <div class="stat-value">${prog.actions} <span style="font-size:14px;color:var(--text-muted)">/ ${prog.goal}</span></div>
-          <div class="stat-sub">字 ${prog.vocab || 0} · 文 ${prog.grammar || 0} · 聽 ${prog.listening || 0} · 讀 ${prog.reading || 0}</div>
-        </div>
-        <div class="card stat-card">
-          <div class="stat-label"><span>已練單字</span></div>
-          <div class="stat-value">${practicedVocab.length} <span style="font-size:14px;color:var(--text-muted)">/ ${T.VOCAB.length}</span></div>
-          <div class="stat-sub">精熟 ${vocabMastered} · 普通 ${vocabOk} · 不熟 ${vocabHard}</div>
-        </div>
-        <div class="card stat-card">
-          <div class="stat-label"><span>已作答題數</span></div>
-          <div class="stat-value">${totalAnswered}</div>
-          <div class="stat-sub">正確率 ${totalAnswered ? accPct + '%' : '--'}（對 ${totalCorrect} 題）</div>
-        </div>
-        <div class="card stat-card">
-          <div class="stat-label"><span>模擬考紀錄</span></div>
-          <div class="stat-value">${mockHist.length} <span style="font-size:14px;color:var(--text-muted)">回</span></div>
-          <div class="stat-sub">${mockHist.length ? '最新 ' + mockHist[0].score990 + ' 分' : '尚無紀錄'}</div>
-        </div>
-      </div>
-
-      <details class="clean-details" style="margin-bottom:16px" ${dailyRows.length ? 'open' : ''}>
-        <summary>
-          <span>每日練習統計（近 ${dailyRows.length} 天）</span>
-          <span class="badge badge-primary" style="margin-left:auto;margin-right:8px">連續 ${s.streak} 天</span>
-        </summary>
-        ${!dailyRows.length
-          ? '<div style="color:var(--text-muted);font-size:14px">今天開始練習後，這裡會按日期記錄你每天練了什麼！</div>'
-          : `<div style="display:flex;flex-direction:column;gap:8px">
-              ${dailyRows.map(([dateKey, d]) => {
-                const pct = Math.min(100, Math.round((d.actions / goal) * 100));
-                return `
-                  <div class="daily-row">
-                    <div class="daily-row-top">
-                      <span>${esc(dateKey)}</span>
-                      <span style="color:var(--primary)">共 ${d.actions} 次（${pct}%）</span>
-                    </div>
-                    <div class="progress-track sp-track"><div class="progress-fill" style="width:${pct}%"></div></div>
-                    <div class="daily-breakdown">
-                      <span>單字 ${d.vocab || 0}</span>
-                      <span>· 文法 ${d.grammar || 0}</span>
-                      <span>· 聽力 ${d.listening || 0}</span>
-                      <span>· 閱讀 ${d.reading || 0}</span>
-                    </div>
-                  </div>
-                `;
-              }).join('')}
-            </div>`
-        }
-      </details>
-
-      <div class="card">
-        <div class="filter-bar" style="margin-bottom:14px">
-          <button class="chip ${ui.historyTab === 'recent' ? 'active' : ''}" data-htab="recent">全部最近 (${recentItems.length})</button>
-          <button class="chip ${ui.historyTab === 'vocab' ? 'active' : ''}" data-htab="vocab">單字 (${practicedVocab.length})</button>
-          <button class="chip ${ui.historyTab === 'grammar' ? 'active' : ''}" data-htab="grammar">文法 (${totalGrammarPracticed})</button>
-          <button class="chip ${ui.historyTab === 'listening' ? 'active' : ''}" data-htab="listening">聽力 (${totalListenPracticed})</button>
-          <button class="chip ${ui.historyTab === 'reading' ? 'active' : ''}" data-htab="reading">閱讀 (${practicedR7.length})</button>
-          <button class="chip ${ui.historyTab === 'mock' ? 'active' : ''}" data-htab="mock">模考 (${mockHist.length})</button>
-        </div>
-        ${tabBody}
       </div>
     `;
   }
@@ -2587,9 +2429,13 @@
           : `<div class="vocab-list-grid">
               ${starredWords.map((w) => `
                 <div class="vocab-mini">
-                  <div style="display:flex;justify-content:space-between;align-items:center">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                     <strong style="font-size:19px">${esc(w.word)} <span style="font-size:12.5px;color:var(--text-muted)">${esc(w.pos)}</span></strong>
-                    <button class="btn-ghost btn-sm" style="padding:4px 9px;min-height:30px" data-speak="${esc(w.word)}">聽</button>
+                    <div style="display:flex;gap:4px">
+                      <button class="btn-ghost btn-sm" style="padding:4px 9px;min-height:30px" data-speak="${esc(w.word)}">聽</button>
+                      <button class="btn-secondary btn-sm" style="padding:4px 9px;min-height:30px" data-jump-vocab-id="${esc(w.id)}">前往</button>
+                      <button class="icon-btn" style="width:30px;height:30px" data-star-vocab="${esc(w.id)}" title="取消收藏">★</button>
+                    </div>
                   </div>
                   <div style="color:var(--primary);font-weight:700;font-size:15px">${esc(w.meaning)}</div>
                 </div>
@@ -2683,9 +2529,11 @@
       case 'listening': container.innerHTML = renderListening(); break;
       case 'reading': container.innerHTML = renderReading(); break;
       case 'mock': container.innerHTML = renderMock(); break;
-      case 'history': container.innerHTML = renderHistory(); break;
       case 'register': container.innerHTML = renderRegister(); break;
       case 'review': container.innerHTML = renderReview(); break;
+    }
+    if (ui.progressDrawer) {
+      container.insertAdjacentHTML('beforeend', renderProgressDrawer());
     }
     updateChrome();
   }
@@ -2696,6 +2544,14 @@
 
       // Navigation & Back button
       if (t.closest('#topbar-back-btn') || t.closest('#desktop-back-btn')) { goBack(false); return; }
+      if (t.closest('.brand') && ui.view !== 'dashboard') { navigate('dashboard'); return; }
+
+      // Progress Drawer close
+      if (t.closest('button[data-close-progress]') || (t.closest('[data-close-progress]') && !t.closest('[data-stop-menu]'))) {
+        ui.progressDrawer = null;
+        render();
+        return;
+      }
 
       // Version D in-card dropdown sheet controls
       const togMenu = t.closest('[data-toggle-menu]');
@@ -2712,159 +2568,11 @@
         return;
       }
 
-      const navBtn = t.closest('[data-view]');
-      if (navBtn) { navigate(navBtn.dataset.view); return; }
-
-      const jumpBtn = t.closest('[data-jump]');
-      if (jumpBtn) { navigate(jumpBtn.dataset.jump); return; }
-
-      const statAct = t.closest('[data-stat-action]');
-      if (statAct) {
-        const act = statAct.dataset.statAction;
-        if (act === 'goal') {
-          navigate('review');
-          requestAnimationFrame(() => {
-            const el = document.getElementById('settings-card');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
-        } else if (act === 'vocab') {
-          ui.vocabMode = 'flashcard';
-          ui.vocabFilter = 'unmastered';
-          ui.vocabCat = '全部';
-          ui.vocabSearch = '';
-          restoreVocabPos('全部', 'unmastered');
-          ui.vocabFlipped = false;
-          persistResume();
-          navigate('vocab');
-        } else if (act === 'accuracy') {
-          navigate('history');
-        } else if (act === 'mistakes') {
-          navigate('review');
-          requestAnimationFrame(() => {
-            const el = document.getElementById('mistakes-card');
-            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          });
-        }
-        return;
-      }
-
-      // Theme toggle
-      if (t.closest('#theme-toggle-desktop') || t.closest('#theme-toggle-mobile')) {
-        const cur = store.get().settings.theme;
-        store.updateSettings({ theme: cur === 'dark' ? 'light' : 'dark' });
-        applyTheme();
-        return;
-      }
-
-      // Speak button
-      const speakBtn = t.closest('[data-speak]');
-      if (speakBtn) {
-        e.stopPropagation();
-        speech.speakText(speakBtn.dataset.speak, { onSilentFallback: notifyAudioBlocked });
-        return;
-      }
-
-      if (t.closest('#test-sound-btn')) {
-        speech.testSound((st) => {
-          if (st === 'started') toast('🔊 語音引擎運作正常！若仍聽不到請關閉手機靜音開關並調大音量');
-          else if (st === 'silent') notifyAudioBlocked();
-        });
-        return;
-      }
-
-      // Star vocab
-      const starBtn = t.closest('[data-star-vocab]');
-      if (starBtn) {
-        e.stopPropagation();
-        const isStarred = store.toggleStarVocab(starBtn.dataset.starVocab);
-        toast(isStarred ? '⭐ 已加入星號收藏' : '已取消星號收藏');
-        render();
-        return;
-      }
-
-      // History tab & jump-to-item controls
-      const htab = t.closest('[data-htab]');
-      if (htab) {
-        ui.historyTab = htab.dataset.htab;
-        render();
-        return;
-      }
-      if (t.closest('#clear-activity-log')) {
-        if (!confirm('確定要清零最近練習時間軸紀錄嗎？（各科累積完成進度仍會保留）')) return;
-        store.clearActivityLog();
-        toast('已清零最近練習時間軸');
-        render();
-        return;
-      }
-      const jumpVocab = t.closest('[data-jump-vocab-id]');
-      if (jumpVocab) {
-        const vid = jumpVocab.dataset.jumpVocabId;
-        const idx = T.VOCAB.findIndex((v) => v.id === vid);
-        if (idx !== -1) {
-          ui.vocabMode = 'flashcard';
-          ui.vocabCat = '全部';
-          ui.vocabFilter = 'all';
-          ui.vocabSearch = '';
-          ui.vocabIndex = idx;
-          ui.vocabFlipped = false;
-          persistResume();
-          navigate('vocab');
-        }
-        return;
-      }
-      const jumpP5 = t.closest('[data-jump-p5-id]');
-      if (jumpP5) {
-        const qid = jumpP5.dataset.jumpP5Id;
-        const idx = T.GRAMMAR_PART5.findIndex((q) => q.id === qid);
-        if (idx !== -1) {
-          ui.grammarPart = 'part5';
-          ui.grammarTopic = '全部';
-          ui.p5Index = idx;
-          ui.p5Selected = null;
-          persistResume();
-          navigate('grammar');
-        }
-        return;
-      }
-      const jumpP6 = t.closest('[data-jump-p6-idx]');
-      if (jumpP6) {
-        ui.grammarPart = 'part6';
-        ui.p6Index = Number(jumpP6.dataset.jumpP6Idx) || 0;
-        ui.p6Answers = {};
-        ui.p6Submitted = false;
-        persistResume();
-        navigate('grammar');
-        return;
-      }
-      const jumpListen = t.closest('[data-jump-listen]');
-      if (jumpListen) {
-        const [part, rawIdx] = String(jumpListen.dataset.jumpListen || '').split(':');
-        const idx = Number(rawIdx) || 0;
-        if (['part1', 'part2', 'part3', 'part4'].includes(part)) {
-          speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
-          ui.listenPart = part;
-          if (part === 'part1') { ui.l1Index = idx; ui.l1Selected = null; }
-          else if (part === 'part2') { ui.l2Index = idx; ui.l2Selected = null; }
-          else if (part === 'part3') { ui.l3Index = idx; ui.l3Answers = {}; ui.l3Submitted = false; }
-          else if (part === 'part4') { ui.l4Index = idx; ui.l4Answers = {}; ui.l4Submitted = false; }
-          persistResume();
-          navigate('listening');
-        }
-        return;
-      }
-      const jumpR = t.closest('[data-jump-r-idx]');
-      if (jumpR) {
-        ui.rIndex = Number(jumpR.dataset.jumpRIdx) || 0;
-        ui.rAnswers = {};
-        ui.rSubmitted = false;
-        persistResume();
-        navigate('reading');
-        return;
-      }
-
-      // Per-section progress reset ("清零")
+      // Per-section progress reset ("清零") — checked BEFORE data-open-progress so clicking reset does not open drawer!
       const resetProgBtn = t.closest('[data-reset-progress]');
-      if (resetProgBtn && !resetProgBtn.disabled) {
+      if (resetProgBtn) {
+        e.stopPropagation();
+        if (resetProgBtn.disabled) return;
         const key = resetProgBtn.dataset.resetProgress;
         if (key === 'vocab') {
           const vs = store.get().vocabStatus;
@@ -2995,6 +2703,167 @@
         return;
       }
 
+      // Open progress detail drawer when tapping any progress bar
+      const openProg = t.closest('[data-open-progress]');
+      if (openProg) {
+        e.stopPropagation();
+        ui.progressDrawer = openProg.dataset.openProgress;
+        ui.openMenu = null;
+        render();
+        return;
+      }
+
+      const navBtn = t.closest('[data-view]');
+      if (navBtn) { navigate(navBtn.dataset.view); return; }
+
+      const jumpBtn = t.closest('[data-jump]');
+      if (jumpBtn) { navigate(jumpBtn.dataset.jump); return; }
+
+      const statAct = t.closest('[data-stat-action]');
+      if (statAct) {
+        const act = statAct.dataset.statAction;
+        if (act === 'goal') {
+          navigate('review');
+          requestAnimationFrame(() => {
+            const el = document.getElementById('settings-card');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        } else if (act === 'vocab') {
+          ui.vocabMode = 'flashcard';
+          ui.vocabFilter = 'unmastered';
+          ui.vocabCat = '全部';
+          ui.vocabSearch = '';
+          restoreVocabPos('全部', 'unmastered');
+          ui.vocabFlipped = false;
+          persistResume();
+          navigate('vocab');
+        } else if (act === 'accuracy') {
+          ui.progressDrawer = 'all_answered';
+          render();
+        } else if (act === 'mistakes') {
+          navigate('review');
+          requestAnimationFrame(() => {
+            const el = document.getElementById('mistakes-card');
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+        return;
+      }
+
+      // Theme toggle
+      if (t.closest('#theme-toggle-desktop') || t.closest('#theme-toggle-mobile')) {
+        const cur = store.get().settings.theme;
+        store.updateSettings({ theme: cur === 'dark' ? 'light' : 'dark' });
+        applyTheme();
+        return;
+      }
+
+      // Speak button
+      const speakBtn = t.closest('[data-speak]');
+      if (speakBtn) {
+        e.stopPropagation();
+        speech.speakText(speakBtn.dataset.speak, { onSilentFallback: notifyAudioBlocked });
+        return;
+      }
+
+      if (t.closest('#test-sound-btn')) {
+        speech.testSound((st) => {
+          if (st === 'started') toast('🔊 語音引擎運作正常！若仍聽不到請關閉手機靜音開關並調大音量');
+          else if (st === 'silent') notifyAudioBlocked();
+        });
+        return;
+      }
+
+      // Star vocab
+      const starBtn = t.closest('[data-star-vocab]');
+      if (starBtn) {
+        e.stopPropagation();
+        const isStarred = store.toggleStarVocab(starBtn.dataset.starVocab);
+        toast(isStarred ? '⭐ 已加入星號收藏' : '已取消星號收藏');
+        render();
+        return;
+      }
+
+      // Quick jump from Progress Drawer or Starred Words
+      const jumpMockClose = t.closest('[data-mock-jump-close]');
+      if (jumpMockClose) {
+        speech.stop(); ui.isPlayingAudio = false;
+        ui.mockIndex = Number(jumpMockClose.dataset.mockJumpClose) || 0;
+        ui.progressDrawer = null;
+        render();
+        return;
+      }
+      const jumpVocab = t.closest('[data-jump-vocab-id]');
+      if (jumpVocab) {
+        const vid = jumpVocab.dataset.jumpVocabId;
+        const idx = T.VOCAB.findIndex((v) => v.id === vid);
+        if (idx !== -1) {
+          ui.progressDrawer = null;
+          ui.vocabMode = 'flashcard';
+          ui.vocabCat = '全部';
+          ui.vocabFilter = 'all';
+          ui.vocabSearch = '';
+          ui.vocabIndex = idx;
+          ui.vocabFlipped = false;
+          persistResume();
+          navigate('vocab', { force: true });
+        }
+        return;
+      }
+      const jumpP5 = t.closest('[data-jump-p5-id]');
+      if (jumpP5) {
+        const qid = jumpP5.dataset.jumpP5Id;
+        const idx = T.GRAMMAR_PART5.findIndex((q) => q.id === qid);
+        if (idx !== -1) {
+          ui.progressDrawer = null;
+          ui.grammarPart = 'part5';
+          ui.grammarTopic = '全部';
+          ui.p5Index = idx;
+          ui.p5Selected = null;
+          persistResume();
+          navigate('grammar', { force: true });
+        }
+        return;
+      }
+      const jumpP6 = t.closest('[data-jump-p6-idx]');
+      if (jumpP6) {
+        ui.progressDrawer = null;
+        ui.grammarPart = 'part6';
+        ui.p6Index = Number(jumpP6.dataset.jumpP6Idx) || 0;
+        ui.p6Answers = {};
+        ui.p6Submitted = false;
+        persistResume();
+        navigate('grammar', { force: true });
+        return;
+      }
+      const jumpListen = t.closest('[data-jump-listen]');
+      if (jumpListen) {
+        const [part, rawIdx] = String(jumpListen.dataset.jumpListen || '').split(':');
+        const idx = Number(rawIdx) || 0;
+        if (['part1', 'part2', 'part3', 'part4'].includes(part)) {
+          speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
+          ui.progressDrawer = null;
+          ui.listenPart = part;
+          if (part === 'part1') { ui.l1Index = idx; ui.l1Selected = null; }
+          else if (part === 'part2') { ui.l2Index = idx; ui.l2Selected = null; }
+          else if (part === 'part3') { ui.l3Index = idx; ui.l3Answers = {}; ui.l3Submitted = false; }
+          else if (part === 'part4') { ui.l4Index = idx; ui.l4Answers = {}; ui.l4Submitted = false; }
+          persistResume();
+          navigate('listening', { force: true });
+        }
+        return;
+      }
+      const jumpR = t.closest('[data-jump-r-idx]');
+      if (jumpR) {
+        ui.progressDrawer = null;
+        ui.rIndex = Number(jumpR.dataset.jumpRIdx) || 0;
+        ui.rAnswers = {};
+        ui.rSubmitted = false;
+        persistResume();
+        navigate('reading', { force: true });
+        return;
+      }
+
       // Vocab controls
       const vmode = t.closest('[data-vmode]');
       if (vmode) {
@@ -3111,6 +2980,11 @@
       if (t.closest('#dictation-check')) {
         const inp = document.getElementById('dictation-input');
         ui.dictationInput = inp ? inp.value : '';
+        if (!ui.dictationInput.trim()) {
+          toast('請先輸入英文單字再檢查');
+          if (inp) inp.focus();
+          return;
+        }
         ui.dictationChecked = true;
         const item = getFilteredVocab()[ui.vocabIndex];
         if (item) {
@@ -3182,6 +3056,7 @@
         return;
       }
       if (t.closest('#p6-submit')) {
+        if (!Object.keys(ui.p6Answers).length) { toast('請先作答至少一題再對答案'); return; }
         const p6 = T.GRAMMAR_PART6[ui.p6Index];
         p6.questions.forEach((q, qi) => {
           const ok = ui.p6Answers[qi] === q.answer;
@@ -3279,8 +3154,9 @@
       }
       if (t.closest('#l34-submit')) {
         const isP3 = ui.listenPart === 'part3';
-        const item = isP3 ? T.LISTENING_PART3[ui.l3Index] : T.LISTENING_PART4[ui.l4Index];
         const ans = isP3 ? ui.l3Answers : ui.l4Answers;
+        if (!Object.keys(ans).length) { toast('請先作答至少一題再對答案'); return; }
+        const item = isP3 ? T.LISTENING_PART3[ui.l3Index] : T.LISTENING_PART4[ui.l4Index];
         item.questions.forEach((q, qi) => {
           store.recordAnswer(`${item.id}_${qi}`, ans[qi] === q.answer, {
             section: isP3 ? 'Part 3 聽力對話' : 'Part 4 聽力獨白',
@@ -3317,6 +3193,7 @@
       const rOpt = t.closest('[data-r-q]');
       if (rOpt && !ui.rSubmitted) { ui.rAnswers[Number(rOpt.dataset.rQ)] = Number(rOpt.dataset.rO); persistResume(); render(); return; }
       if (t.closest('#r-submit')) {
+        if (!Object.keys(ui.rAnswers).length) { toast('請先作答至少一題再對答案'); return; }
         const item = T.READING_PART7[ui.rIndex];
         item.questions.forEach((q, qi) => {
           store.recordAnswer(`${item.id}_${qi}`, ui.rAnswers[qi] === q.answer, {
@@ -3366,7 +3243,7 @@
         const el = document.getElementById(copyInp.dataset.copyInput);
         const val = el ? String(el.value || '').trim() : '';
         if (!val) { toast('該欄位目前是空的'); return; }
-        if (navigator.clipboard) navigator.clipboard.writeText(val).then(() => toast('已複製：' + val));
+        copyText(val, '已複製：' + val);
         return;
       }
       if (t.closest('#save-reg-profile')) {
@@ -3396,36 +3273,12 @@
           `偏好考區：${(document.getElementById('reg-city') || {}).value || r.city || ''}`,
           `寄送地址：${(document.getElementById('reg-address') || {}).value || r.address || ''}`
         ].join('\n');
-        if (navigator.clipboard) navigator.clipboard.writeText(lines).then(() => toast('已複製全部報名資料摘要'));
+        copyText(lines, '已複製全部報名資料摘要');
         return;
       }
 
       const authTab = t.closest('[data-auth-mode]');
       if (authTab) { ui.authMode = authTab.dataset.authMode; render(); return; }
-      if (t.closest('#toggle-cloud-setup')) { ui.showCloudSetup = !ui.showCloudSetup; render(); return; }
-      if (t.closest('#copy-sql-btn')) {
-        if (navigator.clipboard) navigator.clipboard.writeText(cloud.SQL_SCHEMA).then(() => toast('已複製 Supabase 建表 SQL'));
-        return;
-      }
-      if (t.closest('#save-cloud-cfg')) {
-        try {
-          const url = (document.getElementById('sb-url') || {}).value;
-          const key = (document.getElementById('sb-key') || {}).value;
-          cloud.saveConfig(url, key);
-          ui.showCloudSetup = false;
-          toast('雲端資料庫連線已儲存！現在可以註冊或登入了');
-          render();
-        } catch (err) {
-          toast(err.message || '設定格式有誤');
-        }
-        return;
-      }
-      if (t.closest('#clear-cloud-cfg')) {
-        cloud.clearConfig();
-        toast('已清除雲端連線設定');
-        render();
-        return;
-      }
       if (t.closest('#auth-submit-btn')) {
         const email = ((document.getElementById('auth-email') || {}).value || '').trim();
         const pass = (document.getElementById('auth-password') || {}).value || '';
@@ -3466,15 +3319,15 @@
       }
       if (t.closest('#copy-sync-link')) {
         const link = cloud.createSyncLink();
-        if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('已複製一鍵同步連結！在另一台裝置打開即自動同步'));
+        copyText(link, '已複製一鍵同步連結！在另一台裝置打開即自動同步');
         return;
       }
       if (t.closest('#share-app-btn')) {
         const shareUrl = `${location.origin}${location.pathname}`;
         if (navigator.share) {
           navigator.share({ title: 'TOEIC 1/31 衝刺特訓', text: '免費跨裝置多益衝刺複習 App，一起刷題！', url: shareUrl }).catch(() => {});
-        } else if (navigator.clipboard) {
-          navigator.clipboard.writeText(shareUrl).then(() => toast('已複製 App 網址，直接傳給朋友就能用！'));
+        } else {
+          copyText(shareUrl, '已複製 App 網址，直接傳給朋友就能用！');
         }
         return;
       }
@@ -3503,19 +3356,15 @@
         return;
       }
       if (t.closest('#copy-sync')) {
-        const txt = store.exportJSON();
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(txt).then(() => toast('📋 已複製備份文字，可貼到另一台裝置'));
-        } else {
-          const area = document.getElementById('sync-textarea');
-          if (area) { area.value = txt; area.select(); document.execCommand('copy'); toast('📋 已複製備份文字'); }
-        }
+        copyText(store.exportJSON(), '📋 已複製備份文字，可貼到另一台裝置');
         return;
       }
       if (t.closest('#apply-sync')) {
         const area = document.getElementById('sync-textarea');
+        const raw = area ? area.value.trim() : '';
+        if (!raw) { toast('請先貼上備份文字'); return; }
         try {
-          store.importJSON(area.value.trim());
+          store.importJSON(raw);
           applyTheme();
           syncUiFromResume({ restoreView: false });
           toast('✅ 跨裝置進度已成功匯入！');
@@ -3562,6 +3411,15 @@
     });
 
     document.addEventListener('change', (e) => {
+      if (e.target.dataset && e.target.dataset.regCheck !== undefined) {
+        const idx = Number(e.target.dataset.regCheck);
+        const cur = store.get().regProfile || {};
+        const list = Array.isArray(cur.checklist) ? cur.checklist.slice(0, 3) : [false, false, false];
+        while (list.length < 3) list.push(false);
+        list[idx] = !!e.target.checked;
+        store.updateRegProfile({ checklist: list });
+        return;
+      }
       if (e.target.id === 'accent-select') {
         store.updateSettings({ accent: e.target.value });
         toast(`口音：${accentLabel(e.target.value)}`);
@@ -3589,11 +3447,22 @@
 
     // Desktop Keyboard Shortcuts
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && (ui.progressDrawer || ui.openMenu)) {
+        ui.progressDrawer = null;
+        ui.openMenu = null;
+        render();
+        return;
+      }
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
         if (e.key === 'Enter' && document.activeElement.id === 'dictation-input') {
           const btn = document.getElementById('dictation-check');
           if (btn) btn.click();
         }
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === ' ') && document.activeElement && document.activeElement.getAttribute('role') === 'button') {
+        e.preventDefault();
+        document.activeElement.click();
         return;
       }
       if (ui.view === 'vocab' && ui.vocabMode === 'flashcard') {
