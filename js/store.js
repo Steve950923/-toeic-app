@@ -255,6 +255,30 @@ window.TOEIC = window.TOEIC || {};
       delete state.mistakes[qId];
       save();
     },
+    resetVocabProgress(ids) {
+      if (!Array.isArray(ids)) return;
+      ids.forEach((id) => {
+        const cur = state.vocabStatus[id];
+        if (!cur) return;
+        if (cur.starred) {
+          state.vocabStatus[id] = { level: 0, starred: true, reviews: 0, lastSeen: null };
+        } else {
+          delete state.vocabStatus[id];
+        }
+      });
+      save();
+    },
+    resetAnswered(ids) {
+      if (!Array.isArray(ids)) return;
+      ids.forEach((id) => {
+        delete state.answered[id];
+      });
+      save();
+    },
+    resetMockHistory() {
+      state.mockHistory = [];
+      save();
+    },
     addMockResult(res) {
       state.mockHistory.unshift({ ...res, date: new Date().toISOString() });
       if (state.mockHistory.length > 20) state.mockHistory.length = 20;

@@ -242,6 +242,43 @@
     store.updateResume(patch);
   }
 
+  function countSetProgress(items, answered) {
+    let totalQ = 0;
+    let doneQ = 0;
+    let doneSets = 0;
+    items.forEach((item) => {
+      const qs = item.questions || [];
+      totalQ += qs.length;
+      let setDone = 0;
+      qs.forEach((_, qi) => {
+        if (answered[`${item.id}_${qi}`]) setDone += 1;
+      });
+      doneQ += setDone;
+      if (qs.length > 0 && setDone === qs.length) doneSets += 1;
+    });
+    return { doneSets, totalSets: items.length, doneQ, totalQ };
+  }
+
+  function renderSectionProgress({ label, detail, done, total, resetKey, resetLabel = '清零', canReset, size = '' }) {
+    const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+    const isResettable = typeof canReset === 'boolean' ? canReset : done > 0;
+    const cls = size === 'wide' ? 'sp-wide' : size === 'narrow' ? 'sp-narrow' : '';
+    return `
+      <div class="study-progress-bar ${cls}">
+        <div class="sp-top">
+          <span class="sp-label"><strong>${esc(label)}</strong> · ${esc(detail)}</span>
+          <div class="sp-right">
+            <span class="sp-pct">${pct}%</span>
+            <button class="sp-reset-btn" type="button" data-reset-progress="${esc(resetKey)}" ${isResettable ? '' : 'disabled'} title="將此項目進度清零">↺ ${esc(resetLabel)}</button>
+          </div>
+        </div>
+        <div class="progress-track sp-track">
+          <div class="progress-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }
+
   // ---------- Helpers ----------
   function esc(str) {
     return String(str == null ? '' : str)
@@ -543,6 +580,7 @@
     const prog = store.getTodayProgress();
 
     const totalVocab = T.VOCAB.length;
+    const reviewedVocab = T.VOCAB.filter((v) => s.vocabStatus[v.id] && s.vocabStatus[v.id].reviews > 0).length;
     const masteredVocab = Object.values(s.vocabStatus).filter((v) => v.level === 3).length;
     const starredVocab = Object.values(s.vocabStatus).filter((v) => v.starred).length;
     const mistakeCount = Object.keys(s.mistakes).length;
@@ -551,6 +589,26 @@
     const accuracy = totalDone
       ? Math.round((answeredList.filter((x) => x.correct).length / totalDone) * 100)
       : 0;
+
+    const p5Done = T.GRAMMAR_PART5.filter((q) => !!s.answered[q.id]).length;
+    const p6Prog = countSetProgress(T.GRAMMAR_PART6, s.answered);
+    const grammarDone = p5Done + p6Prog.doneQ;
+    const grammarTotal = T.GRAMMAR_PART5.length + p6Prog.totalQ;
+    const grammarPct = grammarTotal ? Math.round((grammarDone / grammarTotal) * 100) : 0;
+
+    const l1Done = T.LISTENING_PART1.filter((it) => !!s.answered[it.id]).length;
+    const l2Done = T.LISTENING_PART2.filter((it) => !!s.answered[it.id]).length;
+    const l3Prog = countSetProgress(T.LISTENING_PART3, s.answered);
+    const l4Prog = countSetProgress(T.LISTENING_PART4, s.answered);
+    const listenDone = l1Done + l2Done + l3Prog.doneQ + l4Prog.doneQ;
+    const listenTotal = T.LISTENING_PART1.length + T.LISTENING_PART2.length + l3Prog.totalQ + l4Prog.totalQ;
+    const listenPct = listenTotal ? Math.round((listenDone / listenTotal) * 100) : 0;
+
+    const rProg = countSetProgress(T.READING_PART7, s.answered);
+    const readingPct = rProg.totalQ ? Math.round((rProg.doneQ / rProg.totalQ) * 100) : 0;
+    const vocabReviewedPct = totalVocab ? Math.round((reviewedVocab / totalVocab) * 100) : 0;
+    const mockTarget = 5;
+    const mockPct = Math.min(100, Math.round((s.mockHistory.length / mockTarget) * 100));
 
     const sprintPlan = [
       { w: 5, title: '第 1 週（基礎奠基）', desc: '每天 25 個核心單字 + Part 5 詞性與時態題，熟悉多益高頻商務字根。' },
@@ -613,26 +671,46 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">${totalVocab} 詞</span></div>
           <div style="font-weight:800;font-size:16.5px">核心單字</div>
           <div style="font-size:12.5px;color:var(--text-muted)">閃卡 · 測驗 · 聽寫</div>
+          <div class="qa-progress">
+            <div class="qa-progress-meta"><span>已練 ${reviewedVocab} / ${totalVocab}</span><span>${vocabReviewedPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${vocabReviewedPct}%"></div></div>
+          </div>
         </div>
         <div class="card quick-action-card" data-jump="grammar">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.pen}</div><span class="badge badge-accent">Part 5–6</span></div>
           <div style="font-weight:800;font-size:16.5px">文法填空</div>
           <div style="font-size:12.5px;color:var(--text-muted)">高頻考點 · 短文克漏字</div>
+          <div class="qa-progress">
+            <div class="qa-progress-meta"><span>已作答 ${grammarDone} / ${grammarTotal}</span><span>${grammarPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${grammarPct}%"></div></div>
+          </div>
         </div>
         <div class="card quick-action-card" data-jump="listening">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.headphones}</div><span class="badge badge-warning">Part 1–4</span></div>
           <div style="font-weight:800;font-size:16.5px">多口音聽力</div>
           <div style="font-size:12.5px;color:var(--text-muted)">US · UK · AU · CA</div>
+          <div class="qa-progress">
+            <div class="qa-progress-meta"><span>已作答 ${listenDone} / ${listenTotal}</span><span>${listenPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${listenPct}%"></div></div>
+          </div>
         </div>
         <div class="card quick-action-card" data-jump="reading">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.doc}</div><span class="badge badge-success">Part 7</span></div>
           <div style="font-weight:800;font-size:16.5px">商務閱讀</div>
           <div style="font-size:12.5px;color:var(--text-muted)">單篇 · 對話 · 雙篇比對</div>
+          <div class="qa-progress">
+            <div class="qa-progress-meta"><span>已作答 ${rProg.doneQ} / ${rProg.totalQ}</span><span>${readingPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${readingPct}%"></div></div>
+          </div>
         </div>
         <div class="card quick-action-card" data-jump="mock">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.timer}</div><span class="badge badge-primary">15 min</span></div>
           <div style="font-weight:800;font-size:16.5px">計時模考</div>
           <div style="font-size:12.5px;color:var(--text-muted)">聽讀混合 · 990 落點</div>
+          <div class="qa-progress">
+            <div class="qa-progress-meta"><span>已完成 ${s.mockHistory.length} / ${mockTarget} 回</span><span>${mockPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${mockPct}%"></div></div>
+          </div>
         </div>
         <div class="card quick-action-card" data-jump="review">
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.bookmark}</div><span class="badge ${mistakeCount ? 'badge-danger' : 'badge-success'}">${mistakeCount} 題</span></div>
@@ -696,6 +774,45 @@
     const filterTag = ui.vocabFilter === 'starred' ? ' · 收藏' : ui.vocabFilter === 'unmastered' ? ' · 未精熟' : '';
     const menuLabel = `${modeNames[ui.vocabMode]} · ${ui.vocabCat}${filterTag} ▾`;
     const menuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="vocab">${esc(menuLabel)}</button>`;
+
+    const catList = ui.vocabCat === '全部' ? T.VOCAB : T.VOCAB.filter((v) => v.category === ui.vocabCat);
+    const reviewedInList = list.filter((v) => vs[v.id] && vs[v.id].reviews > 0).length;
+    const masteredInCat = catList.filter((v) => vs[v.id] && vs[v.id].level === 3).length;
+    const reviewedInCat = catList.filter((v) => vs[v.id] && vs[v.id].reviews > 0).length;
+    const vTitle = ui.vocabCat === '全部' ? `${modeNames[ui.vocabMode]}進度` : `${modeNames[ui.vocabMode]}（${ui.vocabCat}）`;
+    const vSize = ui.vocabMode === 'flashcard' ? 'narrow' : ui.vocabMode === 'list' ? 'wide' : '';
+
+    let vDone = 0;
+    let vTotal = list.length;
+    let vDetail = '';
+    let vCanReset = false;
+
+    if (ui.vocabFilter === 'unmastered') {
+      vDone = masteredInCat;
+      vTotal = catList.length;
+      vDetail = `已精熟 ${masteredInCat} / ${catList.length} 字`;
+      vCanReset = reviewedInCat > 0 || ui.vocabIndex > 0;
+    } else if (ui.vocabMode === 'flashcard' || ui.vocabMode === 'dictation') {
+      vDone = list.length ? Math.min(list.length, Math.max(reviewedInList, ui.vocabIndex)) : 0;
+      vTotal = list.length;
+      vDetail = `${vDone} / ${vTotal} 字（已練 ${reviewedInList}）`;
+      vCanReset = vDone > 0 || ui.vocabIndex > 0;
+    } else {
+      vDone = reviewedInList;
+      vTotal = list.length;
+      vDetail = `已練習 ${reviewedInList} / ${vTotal} 字`;
+      vCanReset = reviewedInList > 0 || ui.vocabIndex > 0;
+    }
+
+    const progressHtml = renderSectionProgress({
+      label: vTitle,
+      detail: vDetail,
+      done: vDone,
+      total: vTotal,
+      resetKey: 'vocab',
+      canReset: vCanReset,
+      size: vSize
+    });
 
     const menuSheet = ui.openMenu === 'vocab' ? `
       <div class="study-menu-backdrop" data-close-menu="1">
@@ -905,7 +1022,7 @@
       `;
     }
 
-    return `${bodyHtml}${menuSheet}`;
+    return `${progressHtml}${bodyHtml}${menuSheet}`;
   }
 
   // ---------- 3. GRAMMAR VIEW (Part 5 & Part 6) ----------
@@ -958,12 +1075,23 @@
       if (ui.p5Index >= list.length) ui.p5Index = 0;
       const q = list[ui.p5Index];
       const answered = ui.p5Selected !== null;
+      const answeredMap = store.get().answered;
+      const p5DoneCount = list.filter((it) => !!answeredMap[it.id]).length;
+      const p5ProgressHtml = renderSectionProgress({
+        label: ui.grammarTopic === '全部' ? 'Part 5 進度' : `Part 5（${ui.grammarTopic}）`,
+        detail: `已作答 ${p5DoneCount} / ${list.length} 題`,
+        done: p5DoneCount,
+        total: list.length,
+        resetKey: 'grammar_p5',
+        canReset: p5DoneCount > 0 || ui.p5Index > 0 || ui.p5Selected !== null
+      });
       const stemHtml = esc(q.stem).replace(
         '_______',
         `<span class="blank-slot">${answered ? esc(q.options[q.answer]) : '______'}</span>`
       );
 
       return `
+        ${p5ProgressHtml}
         <div class="card question-card">
           <div class="q-meta">
             ${gMenuBtn}
@@ -1011,7 +1139,18 @@
 
     // Part 6
     const p6 = T.GRAMMAR_PART6[ui.p6Index];
+    const p6Prog = countSetProgress(T.GRAMMAR_PART6, store.get().answered);
+    const p6ProgressHtml = renderSectionProgress({
+      label: 'Part 6 短文進度',
+      detail: `已完成 ${p6Prog.doneSets} / ${p6Prog.totalSets} 篇（${p6Prog.doneQ}/${p6Prog.totalQ} 題）`,
+      done: p6Prog.doneQ,
+      total: p6Prog.totalQ,
+      resetKey: 'grammar_p6',
+      canReset: p6Prog.doneQ > 0 || ui.p6Index > 0 || Object.keys(ui.p6Answers).length > 0 || ui.p6Submitted,
+      size: 'wide'
+    });
     return `
+      ${p6ProgressHtml}
       <div class="reading-layout">
         <div class="doc-card">
           <div class="doc-header">
@@ -1142,14 +1281,25 @@
     ` : '';
 
     let body = '';
+    const answeredMap = store.get().answered;
 
     if (ui.listenPart === 'part1') {
       const list = T.LISTENING_PART1;
       const item = list[ui.l1Index];
       const answered = ui.l1Selected !== null;
       const reveal = answered || ui.showScript;
+      const l1Done = list.filter((it) => !!answeredMap[it.id]).length;
+      const l1ProgHtml = renderSectionProgress({
+        label: 'Part 1 照片進度',
+        detail: `已作答 ${l1Done} / ${list.length} 題`,
+        done: l1Done,
+        total: list.length,
+        resetKey: 'listening_p1',
+        canReset: l1Done > 0 || ui.l1Index > 0 || ui.l1Selected !== null
+      });
 
       body = `
+        ${l1ProgHtml}
         <div class="card question-card">
           <div class="q-meta">
             ${lMenuBtn}
@@ -1190,8 +1340,18 @@
       const item = list[ui.l2Index];
       const answered = ui.l2Selected !== null;
       const reveal = answered || ui.showScript;
+      const l2Done = list.filter((it) => !!answeredMap[it.id]).length;
+      const l2ProgHtml = renderSectionProgress({
+        label: 'Part 2 應答進度',
+        detail: `已作答 ${l2Done} / ${list.length} 題`,
+        done: l2Done,
+        total: list.length,
+        resetKey: 'listening_p2',
+        canReset: l2Done > 0 || ui.l2Index > 0 || ui.l2Selected !== null
+      });
 
       body = `
+        ${l2ProgHtml}
         <div class="card question-card">
           <div class="q-meta">
             ${lMenuBtn}
@@ -1239,8 +1399,19 @@
       const item = list[idx];
       const answers = isP3 ? ui.l3Answers : ui.l4Answers;
       const submitted = isP3 ? ui.l3Submitted : ui.l4Submitted;
+      const l34Prog = countSetProgress(list, answeredMap);
+      const l34ProgHtml = renderSectionProgress({
+        label: isP3 ? 'Part 3 對話進度' : 'Part 4 獨白進度',
+        detail: `已完成 ${l34Prog.doneSets} / ${l34Prog.totalSets} 組（${l34Prog.doneQ}/${l34Prog.totalQ} 題）`,
+        done: l34Prog.doneQ,
+        total: l34Prog.totalQ,
+        resetKey: isP3 ? 'listening_p3' : 'listening_p4',
+        canReset: l34Prog.doneQ > 0 || idx > 0 || Object.keys(answers).length > 0 || submitted,
+        size: 'wide'
+      });
 
       body = `
+        ${l34ProgHtml}
         <div class="card" style="margin-bottom:16px">
           <div class="q-meta">
             ${lMenuBtn}
@@ -1334,6 +1505,16 @@
 
   function renderReading() {
     const item = T.READING_PART7[ui.rIndex];
+    const rProg = countSetProgress(T.READING_PART7, store.get().answered);
+    const rProgHtml = renderSectionProgress({
+      label: 'Part 7 閱讀進度',
+      detail: `已完成 ${rProg.doneSets} / ${rProg.totalSets} 組（${rProg.doneQ}/${rProg.totalQ} 題）`,
+      done: rProg.doneQ,
+      total: rProg.totalQ,
+      resetKey: 'reading_p7',
+      canReset: rProg.doneQ > 0 || ui.rIndex > 0 || Object.keys(ui.rAnswers).length > 0 || ui.rSubmitted,
+      size: 'wide'
+    });
     const rMenuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="reading">Part 7 · 第 ${ui.rIndex + 1} 組 ▾</button>`;
     const rMenuSheet = ui.openMenu === 'reading' ? `
       <div class="study-menu-backdrop" data-close-menu="1">
@@ -1350,6 +1531,7 @@
     ` : '';
 
     return `
+      ${rProgHtml}
       <div class="reading-layout">
         <div style="display:flex;flex-direction:column;gap:16px">
           ${item.documents.map((doc, di) => renderDocument(doc, di === 0 ? rMenuBtn : '')).join('')}
@@ -1481,10 +1663,22 @@
   function renderMock() {
     if (!ui.mockActive && !ui.mockFinished) {
       const hist = store.get().mockHistory;
+      const mockHistProg = renderSectionProgress({
+        label: '模考累積進度',
+        detail: `已完成 ${hist.length} / 5 回`,
+        done: Math.min(5, hist.length),
+        total: 5,
+        resetKey: 'mock_history',
+        resetLabel: '清零紀錄',
+        canReset: hist.length > 0,
+        size: 'wide'
+      });
       return `
         <div class="page-head compact-mobile">
           <h1 class="page-title">計時模考</h1>
         </div>
+
+        ${mockHistProg}
 
         <div class="card" style="text-align:center;padding:34px 22px;margin-bottom:18px">
           <div style="font-size:13px;font-weight:800;color:var(--text-muted);letter-spacing:0.06em;margin-bottom:6px">15 MIN · PART 1 / 2 / 5 / 7</div>
@@ -1555,6 +1749,17 @@
     const it = ui.mockItems[ui.mockIndex];
     const m = String(Math.floor(ui.mockSecondsLeft / 60)).padStart(2, '0');
     const s = String(ui.mockSecondsLeft % 60).padStart(2, '0');
+    const mockAnsweredCount = Object.keys(ui.mockAnswers).length;
+    const mockActiveProg = renderSectionProgress({
+      label: '本回作答進度',
+      detail: `已作答 ${mockAnsweredCount} / ${ui.mockItems.length} 題`,
+      done: mockAnsweredCount,
+      total: ui.mockItems.length,
+      resetKey: 'mock_active',
+      resetLabel: '清零重作',
+      canReset: mockAnsweredCount > 0 || ui.mockIndex > 0,
+      size: 'wide'
+    });
 
     return `
       <div class="mock-topbar">
@@ -1567,6 +1772,8 @@
           <button class="btn-danger btn-sm" id="mock-submit">交卷計分</button>
         </div>
       </div>
+
+      ${mockActiveProg}
 
       <div class="card question-card">
         ${it.scene ? `<div class="scene-frame">${T.SCENES[it.scene]}</div>` : ''}
@@ -2008,6 +2215,139 @@
         const isStarred = store.toggleStarVocab(starBtn.dataset.starVocab);
         toast(isStarred ? '⭐ 已加入星號收藏' : '已取消星號收藏');
         render();
+        return;
+      }
+
+      // Per-section progress reset ("清零")
+      const resetProgBtn = t.closest('[data-reset-progress]');
+      if (resetProgBtn && !resetProgBtn.disabled) {
+        const key = resetProgBtn.dataset.resetProgress;
+        if (key === 'vocab') {
+          const vs = store.get().vocabStatus;
+          const catList = ui.vocabCat === '全部' ? T.VOCAB : T.VOCAB.filter((v) => v.category === ui.vocabCat);
+          const isStarScope = ui.vocabFilter === 'starred';
+          const targetList = isStarScope ? catList.filter((v) => vs[v.id] && vs[v.id].starred) : catList;
+          const scopeName = isStarScope
+            ? (ui.vocabCat === '全部' ? '星號收藏單字' : `「${ui.vocabCat}」星號收藏單字`)
+            : (ui.vocabCat === '全部' ? '全部單字' : `「${ui.vocabCat}」`);
+          if (!confirm(`確定要將${scopeName}的練習進度清零並回到第 1 字嗎？（星號收藏會保留）`)) return;
+          store.resetVocabProgress(targetList.map((v) => v.id));
+          ui.vocabSearch = '';
+          ui.vocabIndex = 0;
+          ui.vocabFlipped = false;
+          ui.vocabQuiz = null;
+          ui.dictationInput = '';
+          ui.dictationChecked = false;
+          persistResume();
+          toast('已將單字進度清零');
+          render();
+          return;
+        }
+        if (key === 'grammar_p5') {
+          const scopeName = ui.grammarTopic === '全部' ? 'Part 5 全部題目' : `Part 5「${ui.grammarTopic}」`;
+          if (!confirm(`確定要將 ${scopeName} 的作答進度清零並回到第 1 題嗎？`)) return;
+          const list = getFilteredP5();
+          store.resetAnswered(list.map((q) => q.id));
+          ui.p5Index = 0;
+          ui.p5Selected = null;
+          persistResume();
+          toast('已將 Part 5 進度清零');
+          render();
+          return;
+        }
+        if (key === 'grammar_p6') {
+          if (!confirm('確定要將 Part 6 全部短文作答進度清零並回到第 1 篇嗎？')) return;
+          const ids = [];
+          T.GRAMMAR_PART6.forEach((p6) => p6.questions.forEach((_, qi) => ids.push(`${p6.id}_${qi}`)));
+          store.resetAnswered(ids);
+          ui.p6Index = 0;
+          ui.p6Answers = {};
+          ui.p6Submitted = false;
+          persistResume();
+          toast('已將 Part 6 進度清零');
+          render();
+          return;
+        }
+        if (key === 'listening_p1') {
+          if (!confirm('確定要將聽力 Part 1 進度清零並回到第 1 題嗎？')) return;
+          speech.stop(); ui.isPlayingAudio = false; ui.showScript = false;
+          store.resetAnswered(T.LISTENING_PART1.map((it) => it.id));
+          ui.l1Index = 0;
+          ui.l1Selected = null;
+          persistResume();
+          toast('已將 Part 1 進度清零');
+          render();
+          return;
+        }
+        if (key === 'listening_p2') {
+          if (!confirm('確定要將聽力 Part 2 進度清零並回到第 1 題嗎？')) return;
+          speech.stop(); ui.isPlayingAudio = false; ui.showScript = false;
+          store.resetAnswered(T.LISTENING_PART2.map((it) => it.id));
+          ui.l2Index = 0;
+          ui.l2Selected = null;
+          persistResume();
+          toast('已將 Part 2 進度清零');
+          render();
+          return;
+        }
+        if (key === 'listening_p3') {
+          if (!confirm('確定要將聽力 Part 3 全部對話進度清零並回到第 1 組嗎？')) return;
+          speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
+          const ids = [];
+          T.LISTENING_PART3.forEach((it) => it.questions.forEach((_, qi) => ids.push(`${it.id}_${qi}`)));
+          store.resetAnswered(ids);
+          ui.l3Index = 0;
+          ui.l3Answers = {};
+          ui.l3Submitted = false;
+          persistResume();
+          toast('已將 Part 3 進度清零');
+          render();
+          return;
+        }
+        if (key === 'listening_p4') {
+          if (!confirm('確定要將聽力 Part 4 全部獨白進度清零並回到第 1 組嗎？')) return;
+          speech.stop(); ui.isPlayingAudio = false; ui.speakingLine = -1; ui.showScript = false;
+          const ids = [];
+          T.LISTENING_PART4.forEach((it) => it.questions.forEach((_, qi) => ids.push(`${it.id}_${qi}`)));
+          store.resetAnswered(ids);
+          ui.l4Index = 0;
+          ui.l4Answers = {};
+          ui.l4Submitted = false;
+          persistResume();
+          toast('已將 Part 4 進度清零');
+          render();
+          return;
+        }
+        if (key === 'reading_p7') {
+          if (!confirm('確定要將閱讀 Part 7 全部組別進度清零並回到第 1 組嗎？')) return;
+          const ids = [];
+          T.READING_PART7.forEach((it) => it.questions.forEach((_, qi) => ids.push(`${it.id}_${qi}`)));
+          store.resetAnswered(ids);
+          ui.rIndex = 0;
+          ui.rAnswers = {};
+          ui.rSubmitted = false;
+          persistResume();
+          toast('已將 Part 7 進度清零');
+          render();
+          return;
+        }
+        if (key === 'mock_active') {
+          if (!confirm('確定要清零本回模考的所有作答並重新計時 15 分鐘嗎？')) return;
+          speech.stop(); ui.isPlayingAudio = false;
+          ui.mockAnswers = {};
+          ui.mockIndex = 0;
+          ui.mockSecondsLeft = 15 * 60;
+          toast('已清零本回模考作答並重新計時');
+          render();
+          return;
+        }
+        if (key === 'mock_history') {
+          if (!confirm('確定要清零所有模擬考歷史成績紀錄嗎？')) return;
+          store.resetMockHistory();
+          toast('已清零模考歷史紀錄');
+          render();
+          return;
+        }
         return;
       }
 
