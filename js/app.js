@@ -610,8 +610,7 @@
     const prog = store.getTodayProgress();
 
     const totalVocab = T.VOCAB.length;
-    const reviewedVocab = T.VOCAB.filter((v) => s.vocabStatus[v.id] && s.vocabStatus[v.id].reviews > 0).length;
-    const masteredVocab = Object.values(s.vocabStatus).filter((v) => v.level === 3).length;
+    const masteredVocab = T.VOCAB.filter((v) => s.vocabStatus[v.id] && s.vocabStatus[v.id].level === 3).length;
     const starredVocab = Object.values(s.vocabStatus).filter((v) => v.starred).length;
     const mistakeCount = Object.keys(s.mistakes).length;
     const answeredList = Object.values(s.answered);
@@ -636,7 +635,7 @@
 
     const rProg = countSetProgress(T.READING_PART7, s.answered);
     const readingPct = rProg.totalQ ? Math.round((rProg.doneQ / rProg.totalQ) * 100) : 0;
-    const vocabReviewedPct = totalVocab ? Math.round((reviewedVocab / totalVocab) * 100) : 0;
+    const vocabMasteredPct = totalVocab ? Math.round((masteredVocab / totalVocab) * 100) : 0;
     const mockTarget = 5;
     const mockPct = Math.min(100, Math.round((s.mockHistory.length / mockTarget) * 100));
 
@@ -684,8 +683,8 @@
         <div class="card stat-card stat-clickable" data-stat-action="vocab" role="button" tabindex="0">
           <div class="stat-label"><span>單字精熟</span><span class="stat-arrow">›</span></div>
           <div class="stat-value">${masteredVocab} <span style="font-size:15px;color:var(--text-muted)">/ ${totalVocab}</span></div>
-          <div class="stat-progress-hit" data-open-progress="vocab_all" title="點擊查看已練單字">
-            <div class="progress-track"><div class="progress-fill" style="width:${Math.round((masteredVocab / totalVocab) * 100)}%"></div></div>
+          <div class="stat-progress-hit" data-open-progress="vocab_all" title="點擊查看已精熟單字">
+            <div class="progress-track"><div class="progress-fill" style="width:${vocabMasteredPct}%"></div></div>
           </div>
         </div>
         <div class="card stat-card stat-clickable" data-stat-action="accuracy" role="button" tabindex="0">
@@ -705,9 +704,9 @@
           <div class="qa-top"><div class="qa-icon">${SVG_ICONS.cards}</div><span class="badge badge-primary">${totalVocab} 詞</span></div>
           <div style="font-weight:800;font-size:16.5px">核心單字</div>
           <div style="font-size:12.5px;color:var(--text-muted)">閃卡 · 測驗 · 聽寫</div>
-          <div class="qa-progress" data-open-progress="vocab_all" title="點擊查看已練過的單字">
-            <div class="qa-progress-meta"><span>已練 ${reviewedVocab} / ${totalVocab} ▾</span><span>${vocabReviewedPct}%</span></div>
-            <div class="progress-track sp-track"><div class="progress-fill" style="width:${vocabReviewedPct}%"></div></div>
+          <div class="qa-progress" data-open-progress="vocab_all" title="點擊查看已讀過（精熟）的單字">
+            <div class="qa-progress-meta"><span>已讀（精熟）${masteredVocab} / ${totalVocab} ▾</span><span>${vocabMasteredPct}%</span></div>
+            <div class="progress-track sp-track"><div class="progress-fill" style="width:${vocabMasteredPct}%"></div></div>
           </div>
         </div>
         <div class="card quick-action-card" data-jump="grammar">
@@ -810,6 +809,7 @@
     const menuBtn = `<button class="card-menu-pill" type="button" data-toggle-menu="vocab">${esc(menuLabel)}</button>`;
 
     const catList = ui.vocabCat === '全部' ? T.VOCAB : T.VOCAB.filter((v) => v.category === ui.vocabCat);
+    const masteredInList = list.filter((v) => vs[v.id] && vs[v.id].level === 3).length;
     const reviewedInList = list.filter((v) => vs[v.id] && vs[v.id].reviews > 0).length;
     const masteredInCat = catList.filter((v) => vs[v.id] && vs[v.id].level === 3).length;
     const reviewedInCat = catList.filter((v) => vs[v.id] && vs[v.id].reviews > 0).length;
@@ -824,18 +824,13 @@
     if (ui.vocabFilter === 'unmastered') {
       vDone = masteredInCat;
       vTotal = catList.length;
-      vDetail = `已精熟 ${masteredInCat} / ${catList.length} 字`;
-      vCanReset = reviewedInCat > 0 || ui.vocabIndex > 0;
-    } else if (ui.vocabMode === 'flashcard' || ui.vocabMode === 'dictation') {
-      vDone = list.length ? Math.min(list.length, Math.max(reviewedInList, ui.vocabIndex)) : 0;
-      vTotal = list.length;
-      vDetail = `${vDone} / ${vTotal} 字（已練 ${reviewedInList}）`;
-      vCanReset = vDone > 0 || ui.vocabIndex > 0;
+      vDetail = `已讀（精熟）${masteredInCat} / ${catList.length} 字`;
+      vCanReset = masteredInCat > 0 || reviewedInCat > 0 || ui.vocabIndex > 0;
     } else {
-      vDone = reviewedInList;
+      vDone = masteredInList;
       vTotal = list.length;
-      vDetail = `已練習 ${reviewedInList} / ${vTotal} 字`;
-      vCanReset = reviewedInList > 0 || ui.vocabIndex > 0;
+      vDetail = `已讀（精熟）${masteredInList} / ${list.length} 字`;
+      vCanReset = masteredInList > 0 || reviewedInList > 0 || ui.vocabIndex > 0;
     }
 
     const progressHtml = renderSectionProgress({
@@ -2013,32 +2008,24 @@
         : (ui.vocabFilter === 'starred'
           ? getFilteredVocab()
           : (ui.vocabCat === '全部' ? T.VOCAB : T.VOCAB.filter((v) => v.category === ui.vocabCat)));
-      const practiced = scopeList
-        .filter((v) => vs[v.id] && (vs[v.id].reviews > 0 || vs[v.id].level > 0))
+      const mastered = scopeList
+        .filter((v) => vs[v.id] && vs[v.id].level === 3)
         .map((v) => ({ ...v, st: vs[v.id] }))
         .sort((a, b) => (b.st.lastSeen || 0) - (a.st.lastSeen || 0));
-      const mast = practiced.filter((v) => v.st.level === 3).length;
-      const ok = practiced.filter((v) => v.st.level === 2).length;
-      const hard = practiced.filter((v) => v.st.level === 1).length;
       title = key === 'vocab_all' || ui.vocabCat === '全部'
-        ? `已練過的單字（${practiced.length} / ${scopeList.length}）`
-        : `${ui.vocabCat} · 已練單字（${practiced.length} / ${scopeList.length}）`;
-      summaryHtml = `
-        <div class="filter-bar" style="margin-bottom:0">
-          <span class="badge badge-success">精熟 ${mast}</span>
-          <span class="badge badge-warning">普通 ${ok}</span>
-          <span class="badge badge-danger">不熟 ${hard}</span>
-        </div>`;
-      listHtml = !practiced.length
-        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">這個範圍還沒有練習過的單字，開始翻卡並點選熟練度就會出現在這裡！</div>'
-        : practiced.map((v) => `
+        ? `已讀過（精熟）單字（${mastered.length} / ${scopeList.length}）`
+        : `${ui.vocabCat} · 已讀過（精熟）（${mastered.length} / ${scopeList.length}）`;
+      summaryHtml = '';
+      listHtml = !mastered.length
+        ? '<div style="color:var(--text-muted);font-size:14px;padding:12px 0">這個範圍還沒有按過「精熟」的單字，翻卡點選「精熟」就會收錄在這裡！</div>'
+        : mastered.map((v) => `
             <div class="history-item">
               <div class="history-item-main">
                 <div class="history-item-head">
                   <strong style="font-size:16.5px">${esc(v.word)}</strong>
                   <span style="font-size:12px;color:var(--text-muted)">${esc(v.pos)}</span>
-                  ${vocabLevelTag(v.st.level)}
-                  <span class="history-time">練過 ${v.st.reviews || 1} 次</span>
+                  <span class="badge badge-success">精熟</span>
+                  <span class="history-time">${esc(formatTimeShort(v.st.lastSeen))}</span>
                 </div>
                 <div class="history-sub" style="color:var(--text);font-weight:600">${esc(v.meaning)}</div>
               </div>
